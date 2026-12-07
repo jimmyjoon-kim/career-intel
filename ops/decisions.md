@@ -1,6 +1,8 @@
 # Owner decisions (never re-ask; newest first)
 | Date | Decision |
 |---|---|
+| 2026-12-07 | B18 approved: the weekly audit must read health unattended; allow the app host for the scheduled audit, or publish health status to the repo (builder chooses). |
+| 2026-12-07 | B06 approved: collector gated first step, 3 windows a day, standard model. |
 | 2026-11-13 | LinkedIn peer collection continues ("poll linkedin"), read-only, after being told the User Agreement prohibits automated profile access. |
 | 2026-11-13 | Build order approved: outcome recording, requirement reading + fit formula, per-user job discovery, cohorts. |
 | 2026-11-12 | Fitted weights not applied (validation failed); expert weights stay, labeled unvalidated. |
