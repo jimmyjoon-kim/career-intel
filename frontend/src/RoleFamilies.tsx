@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api } from "./api";
-import { useFetch } from "./components";
+import { scheduleTime, useFetch } from "./components";
 
 const FAM_KEY = "ci_family";
 const savedFamily = () => { try { return localStorage.getItem(FAM_KEY) || "Partnerships"; } catch { return "Partnerships"; } };
@@ -91,7 +91,7 @@ export function ProvisionalView({ fam, onRequest }: { fam: string; onRequest: ()
           <p className="small muted">Peers approved so far: {data.holders}. The full scorecard (percentile among holders, factor comparison, focus plan) appears once enough holders are collected and you approve them on the Agents page.</p>
           <div className="small good">
             Collecting peers for this role automatically{data.request?.requested_at ? ` (queued ${data.request.requested_at.slice(0, 10)})` : ""}.
-            {" "}The research task on your Mac runs every hour at :40 KST and collects every queued role; peers are screened and added
+            {" "}The research task runs every hour at {scheduleTime(0, 40, { hourly: true })} and collects every queued role; peers are screened and added
             on arrival, and the full scorecard replaces this view once 20 are in.
           </div>
         </div>

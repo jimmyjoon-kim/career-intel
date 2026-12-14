@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Card, Factor, RoleRead, Row, Scorecard } from "../api";
+import type { Card, Factor, Page, RoleRead, Row, Scorecard } from "../api";
 import { Empty, ErrorBox, useFetch } from "../components";
 import { CardCompare, CardSection } from "../PlayerCards";
 import type { PlayerCard } from "../api";
-import FocusPanel from "../FocusPanel";
+import FocusPanel, { type Focus } from "../FocusPanel";
+import { GapLedger, ProgressPanel, TopTierHero } from "../TopTier";
 import RelocationPanel from "../RelocationPanel";
 import IndustryPanel from "../IndustryPanel";
 import { FamilyBar, ProvisionalView, useFamily } from "../RoleFamilies";
@@ -53,7 +54,8 @@ function fmtVal(k: string, v: number | null | undefined) {
 
 export default function ScorecardPage() {
   const [family, setFamily] = useFamily();
-  const { data, error, loading } = useFetch<Scorecard>(`/api/scorecard?family=${encodeURIComponent(family)}`);
+  // One request for the whole page: the server evaluates once (top tier, ledger, score, focus plan, progress).
+  const { data, error, loading } = useFetch<Page>(`/api/scorecard/page?family=${encodeURIComponent(family)}`);
   const { data: rows } = useFetch<Row[]>("/api/postings");
   const [detail, setDetail] = useState<Detail | null>(null);
 
@@ -72,10 +74,17 @@ export default function ScorecardPage() {
     const noPeers = (data.reason ?? "").startsWith("No group of");
     return (
       <div className="sc">
-        <h1 style={{ margin: "4px 0 8px" }}>Your standing as {family}</h1>
+        <h1 style={{ margin: "4px 0 8px" }}>Where you stand as {family}</h1>
         <FamilyBar value={family} onChange={setFamily} />
-        {noPeers ? <><ProvisionalView key={family} fam={family} onRequest={() => undefined} /><IndustryPanel family={family} /><RelocationPanel family={family} /></>
+        {noPeers ? <>
+          <section className="tile">
+            <span className="kick acc">No peer group yet</span>
+            <p className="small" style={{ margin: "4px 0" }}>There are not yet enough people who hold {family} roles to describe a top tier or measure your gaps against it. Peers are collected for every role you add; the top tier, your gap ledger and the score appear once 10 holders are in. Until then, the postings for this role show what employers ask for.</p>
+          </section>
+          <ProvisionalView key={family} fam={family} onRequest={() => undefined} /><IndustryPanel family={family} />
+          {data.relocating && <RelocationPanel family={family} />}</>
           : <Empty>{data.reason} <Link to="/profile">Go to Profile</Link></Empty>}
+        <ProgressPanel p={data.progress} family={family} />
       </div>
     );
   }
@@ -88,25 +97,33 @@ export default function ScorecardPage() {
       <header className="tile-head" style={{ alignItems: "flex-end" }}>
         <div>
           <span className="kick" style={{ color: "var(--muted)" }}>{c.cluster} roles · {c.n_reference} role holders</span>
-          <h1 style={{ margin: "4px 0 0" }}>Your standing</h1>
+          <h1 style={{ margin: "4px 0 0" }}>The top tier, and your gaps to it</h1>
         </div>
         <button className="more-link" onClick={() => setDetail({ kind: "limits" })}>How this is measured ›</button>
       </header>
 
       <FamilyBar value={family} onChange={setFamily} />
 
-      <FocusPanel family={family} />
+      <TopTierHero t={data.top_tier} family={c.cluster} />
+
+      <GapLedger l={data.ledger} />
+
+      <ProgressPanel p={data.progress} family={c.cluster} />
 
       {c.top_tier && <TopTierPanel t={c.top_tier} c={c} />}
+
+      <FocusPanel data={data.focus as Focus} scoreLabel={data.score_label} basis={data.score_basis} />
 
       <NotMeasured c={c} />
 
       <IndustryPanel family={family} />
 
-      <RelocationPanel family={family} />
+      {data.relocating && <RelocationPanel family={family} />}
 
       <CardSection {...c.cards} onPick={(card) => setDetail({ kind: "card", card })} />
 
+      <h2 style={{ margin: "18px 0 0", fontSize: 16 }}>Resemblance score (detail)</h2>
+      <p className="small muted" style={{ margin: "2px 0 0" }}>{data.score_label}</p>
       <section className="sc-row3">
         <button className="tile hit" onClick={() => setDetail({ kind: "score" })} aria-label="Base score details">
           <Gauge score={c.base_score} median={c.holders.median} />
@@ -130,7 +147,7 @@ export default function ScorecardPage() {
           <div className="tile-title">{RADAR_ORDER.length} factors, you vs the top tier</div>
           <div className="small muted">Percentile within holders. Select a factor for its evidence.</div>
           <Radar factors={c.factors} />
-          <div className="legend-dots" style={{ marginBottom: 8 }}><span><span className="sq" style={{ background: "var(--accent-strong)" }} />You</span><span><span className="sq" style={{ background: "var(--holder)" }} />Top tier (top quarter of holders)</span></div>
+          <div className="legend-dots" style={{ marginBottom: 8 }}><span><span className="sq" style={{ background: "var(--accent-strong)" }} />You</span><span><span className="sq" style={{ background: "var(--holder)" }} />{c.top_tier?.n ? "Top tier (hired into major employers)" : "Median holder"}</span></div>
           {RADAR_ORDER.map((k) => {
             const f = fac(k); const d = f.top_delta ?? f.delta ?? 0;
             return (
@@ -240,7 +257,7 @@ function GapPlan({ items, monthsLeft }: { items: PlanItem[]; monthsLeft: number 
   return (
     <section className="tile">
       <div className="tile-head">
-        <span className="tile-title">Close the gap</span>
+        <span className="tile-title">Other comparisons: median holder, holders above you, open postings</span>
         <span className="small muted">{monthsLeft != null ? `${monthsLeft} months to your target date` : "Set a target date on Profile to see what closes in time"}</span>
       </div>
       {items.length === 0 ? <div className="muted small">No gaps against the reference holders, the holders above you, or open postings.</div> :
@@ -280,8 +297,8 @@ function Benchmark({ c }: { c: Card }) {
   return (
     <section className="sc-row2">
       <div className="tile">
-        <div className="tile-title">What your score means</div>
-        <div className="small muted" style={{ marginBottom: 8 }}>Your score against the range of scores held by people in these roles.</div>
+        <div className="tile-title">Resemblance score against the holders' range</div>
+        <div className="small muted" style={{ marginBottom: 8 }}>Not validated as a measure of competitiveness (99-hire check, Nov 2026). n = {c.n_reference} holders.</div>
         <svg width="100%" height="110" viewBox="0 0 520 110" role="img" aria-label={`Benchmark: lowest ${b.min}, median ${b.median}, 90th percentile ${b.p90}, highest ${b.max}, you ${c.base_score}`}>
           <rect x="10" y="50" width="500" height="10" rx="5" fill="var(--line)" />
           <rect x={10 + b.p25 * 5} y="50" width={(b.p75 - b.p25) * 5} height="10" fill="var(--dim)" />
@@ -388,9 +405,9 @@ function TopTierPanel({ t, c }: { t: NonNullable<Card["top_tier"]>; c: Card }) {
   return (
     <section className="tile" style={{ marginBottom: 14 }}>
       <div className="tile-head">
-        <span className="tile-title">Top tier · {t.n ? `${t.n} of ${t.of ?? c.n_reference} ${t.basis ?? "holders"}` : "not shown yet"}{t.provisional ? " · provisional (fewer than 20 holders)" : ""}</span>
-        {t.n > 0 && <span className="big" style={{ color: t.points_to_entry > 0 ? "var(--warn)" : "var(--good)" }}>
-          {t.points_to_entry > 0 ? `${t.points_to_entry} pts below their median` : "At or above their median"}
+        <span className="tile-title">Largest score gaps · {t.n ? `top tier n = ${t.n} of ${t.of ?? c.n_reference}` : "median holder (no top tier yet)"}{t.provisional ? " · provisional (fewer than 20 holders)" : ""}</span>
+        {t.n > 0 && <span className="small" style={{ color: t.points_to_entry > 0 ? "var(--warn)" : "var(--good)" }}>
+          resemblance score {t.points_to_entry > 0 ? `${t.points_to_entry} pts below their median` : "at or above their median"}
         </span>}
       </div>
       {t.n > 0

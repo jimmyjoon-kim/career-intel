@@ -36,7 +36,8 @@ def standing(card: dict) -> dict:
     lines += [
         f"Your score is {you} out of 100. It is the weighted average of where you rank among {len(sc)} people who "
         f"hold {card['cluster']} roles on the factors that count; it measures how your record compares with theirs when "
-        f"they were hired.",
+        f"they were hired. It is a resemblance measure, not validated as a measure of competitiveness (99-hire check, "
+        f"Nov 2026).",
         f"You rank {_ord(rank)} of {n} (you plus {len(sc)} holders). The median holder scores {med}; the highest holder scores {max(sc)}.",
     ]
     for g in card.get("flags") or []:
@@ -65,8 +66,8 @@ def standing(card: dict) -> dict:
 
 
 def versus_peers(card: dict) -> list[dict]:
-    """Each factor: your percentile against the top tier's (top quarter of holders), and what that difference is worth
-    in score points. The median holder's percentile is kept for reference."""
+    """Each factor: your percentile against the top tier's (holders hired into Tier 1 employers; Tier 1 or 2 if fewer
+    than 5), and what that difference is worth in score points. The median holder's percentile is kept for reference."""
     out = []
     tw = sum(f["weight"] or 0 for f in card["factors"] if f["you_pct"] is not None) or 1
     for f in card["factors"]:
@@ -128,7 +129,7 @@ def build(card: dict, ev: dict, prof_view, gap_plan: list[dict], evidence_pendin
                                    f"asked for by {e['postings']} postings"), "months": 0, "by_target": True})
     if not target_date:
         actions.append({"kind": "quick", "title": "Set your target date",
-                        "why": "Without it, degrees in progress and time-bound gaps cannot be checked against your move date.",
+                        "why": "Without it, degrees in progress and time-bound gaps cannot be checked against a date.",
                         "where": "Profile → Experience", "effect": "shows what is closable in time", "months": 0, "by_target": True})
     # 2. Requirements postings ask for (biggest effect on matches first).
     for m in moves:
@@ -142,7 +143,7 @@ def build(card: dict, ev: dict, prof_view, gap_plan: list[dict], evidence_pendin
                                + (" (partly evidenced now)" if m["have"] else ""),
                         "where": m["how"] if m["closable"] and m["how"] else
                                  ("If you have done this, state it on Profile (requirements) or Role review. "
-                                  "If you have not, it is not something current work closes before your move."),
+                                  "If you have not, current work is unlikely to close it before your target date."),
                         "effect": f"+{m['strong_matches_gained']} strong posting matches (from {strong_now})",
                         "months": 6 if m["closable"] else None, "by_target": (months_left is None or months_left >= 6) if m["closable"] else False})
     # 3. Score factors (what-ifs from the scorecard and the gap plan).

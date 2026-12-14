@@ -140,6 +140,17 @@ Applies only to the market a job is based in (US jobs: US experience; APAC jobs:
 - Buzzwords written into full sentences still raise text-read factors. Weighting evidence by role months is the fix.
 - Title templates (a CEO or GM title implies P&L and people management) apply at any employer size.
 - Employer tiers come from a hand-written list that leans toward ad tech and AI; it is static, not by date.
+- Employer names are matched as whole names since 2026-12-14: a key that is also a common word or another
+  organization's name (Unity, Meta, Apple, Amazon, Shell, Orange, Initiative, Visa and others) counts only when the
+  employer field is that company with a legal form, an office location or one of its own units ("Unity Technologies",
+  "Amazon Web Services", "Meta Platforms, Inc."); "Unity Health Toronto", "Meta Financial Group" and "Orange County
+  Public Schools" no longer read as major employers. Distinctive names (Google, Salesforce, ironSource) still match
+  anywhere in the field. Every employer string in the fixtures and seed holder files reads the same tier and context as
+  before (tests/test_career_reader.py); READER_LEGACY=1 restores the old matching for a before / after run. Holders'
+  stored tiers were read at collection time and are not re-read.
+- Dates are read in English month forms and, since 2026-12-14, numeric forms ("03/2016", "2016.03", "2016-03",
+  "03.2016") and Korean forms ("2016년 3월 ~ 현재"). The English patterns are tried first, so a text that read before
+  reads the same. A CV with no dated roles still gives no score.
 - Job-fit requirement weights come from posting frequency only (fit v1); they are not yet checked against hire
   profiles. Fit v2 (section 3d) does not use posting frequency; its weights are judgments, also unchecked.
 - The position range holds caps and weights fixed, so it is somewhat too narrow.
@@ -197,3 +208,33 @@ does not move v1 fit.
 US network, size and scope of each business run, how competitive each hire was, reputation, interview performance,
 and hiring outcomes. Weights are not yet validated against who gets interviews and offers; recording outcomes is the
 step that would make them so.
+
+## 5. Scorecard page: top tier first, gap ledger, progress (2026-12-14)
+The page leads with the top tier, not the score. Nothing here changes a score; it reorganizes what is shown.
+- Who the top tier is: the model's own definition (section 3, v3.8), its size n out of the group, the number of distinct
+  employers they were hired into, the range of hire months (where recorded), the source and collection month.
+- What they had when hired, from stored derived values only (no names, links or text): employer tier and title band of
+  the last role held 12+ months before the hire, years of experience (median and middle half), distinct Tier 1 / 2
+  employers before the hire, and, for holders read with an anonymized role list (from 2026-11-02), the sequence of
+  title bands before the hire, median years at each band, years at Tier 1 / 2 employers and the function of the last
+  role. Holders read before role lists were kept are counted and named as such. Distinguishing signals are those 60%+ of
+  the top tier show and 20+ points more often than the rest: a description, not a cause.
+- Gap ledger: every factor gap to the top tier's median percentile (to the median holder when no top tier is shown),
+  every distinguishing signal you do not show, and every flag. Each carries the evidence (share of the top tier at or
+  above your value, n), your value with the line it was read from, months needed by a written rule, who can close it,
+  and whether it fits your target date when one is set.
+  - Months: "definition" rules are the minimum the factor itself requires (a role counts once held 12 months; years and
+    market months one for one); "judgment" rules are stated estimates (for example about 9 months of work in a missing
+    domain). Time to be hired or promoted is never estimated, and the ledger says so wherever it applies.
+  - Who can close it: your own effort (a course, a certification, scope added in the current role: function, domain,
+    scarce experience, quantified outcomes, AI, technical depth, degree, ad tech sides); depends on being hired somewhere
+    (employer tier, major-company employers, same function at a major company, market experience); a promotion or new
+    role (level); time (years).
+- The composite score appears below, smaller, labeled: "Resemblance to people who hold this role. Not validated as a
+  measure of competitiveness (99-hire check, Nov 2026)." (section 3c), with its n, collection month, source and model version.
+- Progress: a snapshot is stored for every role family with a peer group when you rescore and on the weekly run, each
+  tagged with the model version. Score and per-factor percentile changes are shown only between snapshots of the same
+  model version; when the latest snapshot's version differs from earlier ones, the page says they are not compared.
+- A page load does not write: the read path no longer creates or reopens peer-collection requests (the scheduled
+  scoring step does), and the page is served from one evaluation instead of three.
+

@@ -148,13 +148,13 @@ export default function MatchesPage() {
           <p className="small muted" style={{ margin: "4px 0 12px" }}>Live web search, company careers pages first. Uses your profile and gate. Results are not yet checked against each company's live board.</p>
           <form onSubmit={(e) => { e.preventDefault(); if (q.trim().length >= 3) runSearch(q.trim()); }} style={{ display: "flex", gap: 8 }}>
             <label style={{ flex: 1, margin: 0 }}><span className="sr-only">Search query</span>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Head of Partnerships, AI platform, Bay Area" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Head of Partnerships, AI platform, London" />
             </label>
             <button className="btn primary" disabled={busy || q.trim().length < 3}>{busy ? "Searching…" : "Search"}</button>
           </form>
           <div className="chips" style={{ marginTop: 10 }}>
             {data.role_types.slice(0, 3).map((t) => (
-              <button key={t.id} className="chip-btn" onClick={() => runSearch(`Director+ ${t.cluster} roles in ${t.vertical}, US or Bay Area`)}>{t.title}</button>
+              <button key={t.id} className="chip-btn" onClick={() => runSearch(`${t.cluster} roles in ${t.vertical}`)}>{t.title}</button>
             ))}
           </div>
           <ErrorBox msg={serr} />
@@ -231,7 +231,7 @@ function TypeDetail({ t, positions, onSearch }: { t: RoleType; positions: Positi
     <div className="small muted">Bar = share of postings asking for it; colour = your evidence (blue has, dim partial, red missing).</div>
     {mine.length > 0 && (<><h3>Postings in this group that pass your gate</h3>
       <ul className="ev">{mine.map((p) => <li key={p.id}><a href={p.url} target="_blank" rel="noreferrer"><b>{p.company}</b> · {p.title}</a><div className="small muted">{p.requirement_match == null ? "requirements not read" : `${Math.round(p.requirement_match)}% requirement match`} · {p.location}</div></li>)}</ul></>)}
-    <button className="btn primary" onClick={() => onSearch(`Director+ ${t.cluster} roles in ${t.vertical}, US or Bay Area`)}>Search the web for more like this</button>
+    <button className="btn primary" onClick={() => onSearch(`${t.cluster} roles in ${t.vertical}`)}>Search the web for more like this</button>
   </>);
 }
 

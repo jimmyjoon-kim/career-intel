@@ -15,14 +15,63 @@ No age or age proxy is read. No probabilities are produced.
 
 from __future__ import annotations
 
+import os
 import re
 from datetime import date
 
 # ------------------------------------------------------------------ dates
 MON = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 _M = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?"
-DATE_RE = re.compile(rf"^((?:{_M} )?\d{{4}}) [-–] ((?:{_M} )?\d{{4}}|Present)(?: · .*)?$")
-INLINE_DATE = re.compile(rf"((?:{_M}\s+)?(?:19|20)\d{{2}})\s*(?:[-–—]|to)\s*((?:{_M}\s+)?(?:19|20)\d{{2}}|Present|Current|Now)", re.I)
+# Before 2026-12-14 only these two patterns were read (English month names or years). They are kept unchanged: the new
+# numeric forms below are tried only where these do not match, so a CV that read before reads exactly the same.
+DATE_RE_EN = re.compile(rf"^((?:{_M} )?\d{{4}}) [-–] ((?:{_M} )?\d{{4}}|Present)(?: · .*)?$")
+INLINE_DATE_EN = re.compile(rf"((?:{_M}\s+)?(?:19|20)\d{{2}})\s*(?:[-–—]|to)\s*((?:{_M}\s+)?(?:19|20)\d{{2}}|Present|Current|Now)", re.I)
+# Numeric and Korean / European forms (finding 5, 2026-12-14): "03/2016", "3.2016", "2016.03", "2016-03", "2016/03",
+# "2016년 3월", "2016년"; ranges joined by -, –, —, ~ or "to"; open end "Present", "Current", "Now", "현재", "재직 중".
+_MM = r"(?:0?[1-9]|1[0-2])"
+_YY = r"(?:19|20)\d{2}"
+_NUM = (rf"(?:{_MM}[/.]{_YY}(?!\d)|{_YY}[./-]{_MM}(?!\d)|{_YY}\s*년(?:\s*{_MM}\s*월)?|"
+        rf"(?:{_M}\s+)?{_YY})")
+_PRESENT = r"(?:Present|Current|Now|Today|현재|재직\s*중)"
+_SEP = r"\s*(?:[-–—~]|to)\s*"
+DATE_RE_NUM = re.compile(rf"^({_NUM}){_SEP}({_NUM}|{_PRESENT})(?: · .*)?$", re.I)
+INLINE_DATE_NUM = re.compile(rf"(?<![\d./-])({_NUM}){_SEP}({_NUM}|{_PRESENT})(?![\d])", re.I)
+
+
+def legacy_reader() -> bool:
+    """READER_LEGACY=1 restores the reader as it was before 2026-12-14 (English dates only, single-word employer
+    matching), so a before / after comparison can be run on live data."""
+    return os.environ.get("READER_LEGACY", "") == "1"
+
+
+class _DateLine:
+    """DATE_RE: a standalone date line. The English pattern first; numeric forms only where it does not match."""
+
+    def match(self, ln: str):
+        m = DATE_RE_EN.match(ln)
+        if m or legacy_reader():
+            return m
+        return DATE_RE_NUM.match(ln)
+
+
+class _InlineDate:
+    """INLINE_DATE: a date range anywhere on a line. The English pattern first; numeric forms only where it does not match."""
+
+    def search(self, ln: str):
+        m = INLINE_DATE_EN.search(ln)
+        if m or legacy_reader():
+            return m
+        return INLINE_DATE_NUM.search(ln)
+
+    def fullmatch(self, ln: str):
+        m = INLINE_DATE_EN.fullmatch(ln)
+        if m or legacy_reader():
+            return m
+        return INLINE_DATE_NUM.fullmatch(ln.strip())
+
+
+DATE_RE = _DateLine()
+INLINE_DATE = _InlineDate()
 TYPES = r"Full-time|Part-time|Contract|Freelance|Self-employed|Internship|Temporary|Apprenticeship|Seasonal"
 TYPE_LINE = re.compile(rf"^({TYPES})$")
 CO_TYPE_LINE = re.compile(rf"^(.+?) · ({TYPES})$")
@@ -54,8 +103,17 @@ def _now() -> tuple[int, int]:
 
 def _ym(s: str, now: tuple[int, int]) -> tuple[int, int | None]:
     s = s.strip()
-    if s.lower() in ("present", "current", "now"):
+    if s.lower() in ("present", "current", "now", "today") or re.fullmatch(r"현재|재직\s*중", s):
         return now
+    m = re.fullmatch(r"((?:19|20)\d{2})\s*년(?:\s*(\d{1,2})\s*월)?", s)  # 2016년 3월 / 2016년
+    if m:
+        return (int(m.group(1)), int(m.group(2)) if m.group(2) else None)
+    m = re.fullmatch(r"(\d{1,2})[/.]((?:19|20)\d{2})", s)  # 03/2016, 03.2016
+    if m:
+        return (int(m.group(2)), int(m.group(1)))
+    m = re.fullmatch(r"((?:19|20)\d{2})[./-](\d{1,2})", s)  # 2016.03, 2016-03, 2016/03
+    if m:
+        return (int(m.group(1)), int(m.group(2)))
     p = s.replace(".", "").split()
     if len(p) == 2:
         return (int(p[1]), MON[p[0][:3].lower()])
@@ -327,18 +385,43 @@ TEAM_NUM = re.compile(r"(\d{1,4})\s*\+?\s*(?:business |sales |commercial |engine
 LARGE_TEAM = 20  # same threshold as the posting taxonomy's "large team" tag
 
 # Employer context from public sources: what the business did, applied to every role at that employer (all people).
-COMPANY_CONTEXT = [
-    (r"\bunity\b", ["domain_adtech", "domain_mobile"],
+# Each entry: (pattern on distinctive names, whole-name aliases, tags, note, url). A distinctive name ("ironsource")
+# matches anywhere in the employer field, as before. A name that is also a common word ("unity", "adjust", "mistral")
+# matches only as the whole employer name (see employer_is): "Unity Technologies" is Unity, "Unity Health Toronto" is not.
+COMPANY_CONTEXT_V2 = [
+    (None, ["unity"], ["domain_adtech", "domain_mobile"],
      "Unity Grow Solutions: ads and monetisation for games and apps (Q2 2023 revenue $340M)", "https://wnhub.io/news/engines/item-41442"),
-    (r"ironsource", ["domain_adtech", "domain_mobile"],
+    (r"ironsource", [], ["domain_adtech", "domain_mobile"],
      "ironSource: app monetisation and ad network; NYSE listing June 2021 at $11.1B", "https://en.globes.co.il/en/article-ironsource-to-list-on-nyse-next-week-at-111b-valuation-1001375578"),
-    (r"fiksu|bidmind", ["domain_adtech", "domain_mobile"],
+    (r"fiksu|bidmind", [], ["domain_adtech", "domain_mobile"],
      "Fiksu: Boston mobile app marketing technology with a programmatic DSP", "https://www.globenewswire.com/news-release/2013/10/30/1033585/0/en/Fiksu-Extends-App-Marketing-Leadership-With-New-Product-Lineup.html"),
+    (r"tapjoy|applovin|liftoff|vungle|chartboost|digital turbine|appsflyer|inmobi|moloco|unity ads", ["adjust"],
+     ["domain_adtech", "domain_mobile"], "Mobile ad tech company", ""),
+    (r"blackberry|research in motion", [], ["domain_mobile"], "BlackBerry: smartphones and mobile software", ""),
+    (r"openai|anthropic|hugging ?face|scale ai|character\.ai|\bxai\b", ["cohere", "mistral", "mistral ai", "perplexity", "perplexity ai"],
+     ["domain_ai"], "AI model company", ""),
+]
+# The single-word patterns used before 2026-12-14 (READER_LEGACY=1, and the before / after comparison).
+COMPANY_CONTEXT = [
+    (r"\bunity\b", ["domain_adtech", "domain_mobile"], COMPANY_CONTEXT_V2[0][3], COMPANY_CONTEXT_V2[0][4]),
+    (r"ironsource", ["domain_adtech", "domain_mobile"], COMPANY_CONTEXT_V2[1][3], COMPANY_CONTEXT_V2[1][4]),
+    (r"fiksu|bidmind", ["domain_adtech", "domain_mobile"], COMPANY_CONTEXT_V2[2][3], COMPANY_CONTEXT_V2[2][4]),
     (r"tapjoy|applovin|liftoff|vungle|chartboost|digital turbine|appsflyer|\badjust\b|inmobi|moloco|unity ads", ["domain_adtech", "domain_mobile"],
      "Mobile ad tech company", ""),
     (r"blackberry|research in motion", ["domain_mobile"], "BlackBerry: smartphones and mobile software", ""),
     (r"openai|anthropic|cohere|mistral|hugging ?face|scale ai|perplexity|character\.ai|\bxai\b", ["domain_ai"], "AI model company", ""),
 ]
+
+
+def company_context(company: str) -> list[tuple[list[str], str, str]]:
+    """(tags, note, url) for each context entry this employer matches."""
+    n = (company or "").lower()
+    if legacy_reader() or n.strip() in LEGACY_NAMES:
+        return [(tg, note, url) for pat, tg, note, url in COMPANY_CONTEXT if re.search(pat, n)]
+    return [(tg, note, url) for pat, whole, tg, note, url in COMPANY_CONTEXT_V2
+            if (pat and re.search(pat, n)) or (whole and employer_is(company, whole))]
+
+
 SOURCE_ORDER = {"you confirmed": -1, "title": 0, "employer name": 0, "description": 1, "CV": 2, "stated": 3, "implied by title": 4, "employer context": 5}
 
 ALL_TAGS = list(TAGPAT) + [CONSULTING, "team_mgmt", "team_large", "pnl_ownership", "func_sales_leadership"]
@@ -369,8 +452,101 @@ STRICT_KEEP_T2 = ["salesforce", "adobe", "crowdstrike", "palo alto", "uber", "ro
 T3_FORCE = ["self-employed", "various startups", "freelance", "independent", "fractional"]
 
 
-def _has(name: str, keys: list[str]) -> bool:
+def _has_word(name: str, keys: list[str]) -> bool:
+    """Before 2026-12-14: a key anywhere in the name as a word ("Unity Health Toronto" read as Unity)."""
     return any(re.search(r"(?<![a-z])" + re.escape(k) + r"(?![a-z])", name) for k in keys)
+
+
+# ---- whole-name employer matching (finding 4, 2026-12-14) ----
+# Keys that are also common words or other organizations' names match only as the whole employer name: the name
+# starts with the key and the rest is a legal form, a generic corporate word, a place, or one of the key's own unit
+# names (e.g. "Amazon Web Services", "Meta Platforms, Inc.", "Unity Technologies", "Google Korea"). All other keys are
+# distinctive brand names and keep matching anywhere in the employer field, exactly as before.
+AMBIGUOUS = {"meta", "apple", "amazon", "unity", "snap", "shell", "orange", "visa", "chase", "writer", "initiative",
+             "captivate", "sprout", "slack", "discord", "wiz", "own company", "ipg", "omd", "cbs", "emc", "paramount",
+             "nike", "adjust", "cohere", "mistral", "mistral ai", "perplexity", "perplexity ai", "oracle", "intel"}
+GENERIC_WORDS = {
+    "inc", "incorporated", "llc", "ltd", "limited", "corp", "corporation", "co", "company", "plc", "gmbh", "ag", "sa",
+    "s.a", "bv", "nv", "kk", "k.k", "pte", "pty", "lp", "llp", "srl", "ab", "oy", "se", "spa", "holdings", "holding",
+    "group", "technologies", "technology", "tech", "software", "labs", "platforms", "systems", "international",
+    "global", "worldwide", "&", "and", "the", "of",
+    # places (a country, region or city office of the same company)
+    "korea", "south", "japan", "china", "taiwan", "india", "singapore", "vietnam", "thailand", "indonesia",
+    "philippines", "malaysia", "australia", "new", "zealand", "germany", "france", "uk", "united", "kingdom", "states",
+    "ireland", "spain", "italy", "netherlands", "israel", "brazil", "mexico", "canada", "us", "usa", "america",
+    "americas", "north", "latin", "latam", "europe", "emea", "apac", "asia", "pacific", "hong", "kong", "seoul",
+    "tokyo", "london", "dublin", "sydney", "beijing", "shanghai", "shenzhen", "bangalore", "york", "san", "francisco",
+    "seattle", "mountain", "view", "cupertino", "redwood", "city", "region", "office", "branch",
+}
+UNIT_WORDS = {
+    "amazon": {"web", "services", "aws", "ads", "advertising", "music", "prime", "video", "games", "game", "studios",
+               "devices", "business", "lab126", "agi", "kuiper", "pay", "fresh", "alexa", "marketplace", "retail", ".com", "com"},
+    "meta": {"platforms", "reality", "labs", "ads", "ai", "superintelligence", "fair"},
+    "apple": {"music", "tv", "pay", "retail", "services", "ads", "search"},
+    "unity": {"ads", "grow", "solutions", "gaming", "services", "korea"},
+    "snap": {"snapchat"},
+    "shell": {"oil", "energy", "trading", "chemicals", "upstream", "downstream"},
+    "orange": {"business", "services", "s.a"},
+    "chase": {"bank"},
+    "initiative": {"media"},
+    "sprout": {"social"},
+    "ipg": {"mediabrands"},
+    "cbs": {"interactive", "news", "sports", "television", "studios"},
+    "paramount": {"pictures", "plus", "streaming", "advertising", "games", "studio", "studios", "media", "networks"},
+    "oracle": {"cloud", "infrastructure", "netsuite", "health", "advertising", "financial", "services", "america"},
+    "intel": {"capital", "labs"},
+    "nike": set(),
+    "mistral": {"ai"},
+    "perplexity": {"ai"},
+    "cohere": {"ai"},
+}
+_SEG_SPLIT = re.compile(r"\s+[-–—|·]\s+|,|;|\s/\s|:")
+
+
+def _name_segments(name: str) -> list[list[str]]:
+    """The employer name and each alias in parentheses ("Xumo (Comcast/Charter)" -> xumo, comcast, charter), each cut at
+    the first separator ("Unity Technologies, Seoul" -> unity technologies), as word lists."""
+    n = (name or "").lower().replace("’", "'")
+    alts = re.findall(r"\(([^)]*)\)", n)
+    main = re.sub(r"\([^)]*\)", " ", n)
+    out = []
+    for part in [main] + [a for x in alts for a in re.split(r"[/,]", x)]:
+        seg = _SEG_SPLIT.split(part)[0] if part.strip() else ""
+        seg = re.sub(r"\.com\b", " .com", seg)
+        words = [w for w in re.split(r"[^a-z0-9.&+'-]+", seg) if w and w not in ("-", ".")]
+        words = [w.strip(".") if w not in (".com", "s.a", "k.k") else w for w in words]
+        if words and words[0] == "the":
+            words = words[1:]
+        if words:
+            out.append(words)
+    return out
+
+
+def employer_is(name: str, keys: list[str]) -> bool:
+    """True when the employer name is one of these companies as a whole name (with its own units and offices)."""
+    for words in _name_segments(name):
+        for k in keys:
+            kw = [w for w in k.lower().split() if w != "the"]
+            if words[: len(kw)] != kw:
+                continue
+            allowed = GENERIC_WORDS | UNIT_WORDS.get(k, set())
+            if all(w in allowed or w.isdigit() for w in words[len(kw):]):
+                return True
+    return False
+
+
+def _has(name: str, keys: list[str]) -> bool:
+    """Distinctive keys: anywhere in the name as a word (as before). Ambiguous keys: only as the whole employer name."""
+    if legacy_reader() or name.strip() in LEGACY_NAMES:
+        return _has_word(name, keys)
+    plain = [k for k in keys if k not in AMBIGUOUS]
+    whole = [k for k in keys if k in AMBIGUOUS]
+    return _has_word(name, plain) or (bool(whole) and employer_is(name, whole))
+
+
+# Employer strings found in the fixtures whose reading would change under whole-name matching but are kept on the old
+# reading (none so far; see tests/test_career_reader.py). Lower case.
+LEGACY_NAMES: set[str] = set()
 
 
 def company_tier(name: str, strict: bool = False) -> int:
@@ -384,6 +560,37 @@ def company_tier(name: str, strict: bool = False) -> int:
             return 3
         return 2
     return 3
+
+
+def company_tier_legacy(name: str, strict: bool = False) -> int:
+    """The tier as read before 2026-12-14 (single-word matching), for before / after comparisons."""
+    n = (name or "").lower().strip()
+    if not n or _has_word(n, T3_FORCE):
+        return 3
+    if _has_word(n, TIER1):
+        return 1
+    if _has_word(n, TIER2):
+        if strict and not _has_word(n, STRICT_KEEP_T2):
+            return 3
+        return 2
+    return 3
+
+
+def company_context_legacy(company: str) -> list[str]:
+    n = (company or "").lower()
+    return sorted({t for pat, tg, _, _ in COMPANY_CONTEXT if re.search(pat, n) for t in tg})
+
+
+def reading_changes(names: list[str]) -> list[dict]:
+    """Employer strings whose tier or context differs between the old single-word and the whole-name matching."""
+    out = []
+    for nm in sorted(set(names)):
+        old_t, new_t = company_tier_legacy(nm), company_tier(nm)
+        old_c = company_context_legacy(nm)
+        new_c = sorted({t for tg, _, _ in company_context(nm) for t in tg})
+        if old_t != new_t or old_c != new_c:
+            out.append({"name": nm, "tier_before": old_t, "tier_after": new_t, "context_before": old_c, "context_after": new_c})
+    return out
 
 
 def title_level(t: str) -> int | None:
@@ -497,7 +704,7 @@ def extract_features(roles: list[dict], *, destination_company: str | None = Non
     best_team = (0, "", "")
     for r in ev_roles:
         w = 1.0 if months_between(r["end"], now) <= 96 else 0.5  # evidence older than 8 years counts half
-        ctx = [(tg, note, url) for pat, tg, note, url in COMPANY_CONTEXT if re.search(pat, r["company"].lower())]
+        ctx = company_context(r["company"])
         segs = [("title", r["title"]), ("employer name", r["company"])] + \
             [(s_, d_) for s_, d_ in zip(r["desc_src"], r["desc"]) if not keyword_list(d_)]
         found: dict[str, tuple[str, str]] = {}

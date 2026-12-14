@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth";
-import { Bar, Empty, ErrorBox, PageHead, useFetch } from "../components";
+import { Bar, Empty, ErrorBox, PageHead, scheduleTime, useFetch } from "../components";
 import TagReview from "../TagReview";
 
 type Step = { agent: string; status: string; seconds?: number; cost_usd?: number; result?: unknown; error?: string };
@@ -107,7 +107,7 @@ export default function Agents() {
       <div className="grid2">
         <section className="card">
           <h2>Weekly brief</h2>
-          {!brief ? <Empty>No brief yet. The first one is written on Monday 09:00 KST{admin ? ", or run the weekly pipeline below" : ""}.</Empty> : (
+          {!brief ? <Empty>No brief yet. The first one is written on {scheduleTime(9, 0, { weekday: 1 })}{admin ? ", or run the weekly pipeline below" : ""}.</Empty> : (
             <>
               <div className="small muted">{when(brief.created_at)} · written by {brief.model} ·{" "}
                 <span className={brief.check.passed ? "good" : "bad"}>{brief.check.passed ? "checker passed" : `checker found ${brief.check.issues.length} issue(s)`}</span>
