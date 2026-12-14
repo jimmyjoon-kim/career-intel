@@ -38,7 +38,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 2,
-   "value": "done 150h ago"
+   "value": "done 160h ago"
   },
   {
    "check": "dispatcher_heartbeat",
@@ -46,7 +46,7 @@
    "failed_runs": 8,
    "ok": true,
    "severity": 2,
-   "value": "45239 min ago, 0 jobs pending"
+   "value": "45805 min ago, 0 jobs pending"
   },
   {
    "check": "holders_at_hire",
@@ -126,7 +126,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 1,
-   "value": "14h ago"
+   "value": "23h ago"
   },
   {
    "check": "run_monthly",
@@ -134,7 +134,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 1,
-   "value": "178h ago"
+   "value": "187h ago"
   },
   {
    "check": "run_weekly",
@@ -142,7 +142,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 1,
-   "value": "11h ago"
+   "value": "20h ago"
   },
   {
    "check": "score_drift_same_model",
@@ -174,7 +174,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 2,
-   "value": "0 days ago"
+   "value": "1 days ago"
   }
  ],
  "counts": {
@@ -191,7 +191,7 @@
    "total": 212
   }
  },
- "generated_at": "2026-12-14T11:05:00+00:00",
- "live_commit": "fde3ed4f4f14",
+ "generated_at": "2026-12-14T20:30:03+00:00",
+ "live_commit": "5602593b6842",
  "overall": "green"
 }
