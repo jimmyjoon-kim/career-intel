@@ -25,7 +25,7 @@ TEAM = [
     {"key": "coordinator", "name": "Coordinator", "model": "none (code)", "job": "Runs the schedule and job queue, enforces the spending cap, retries failures."},
     {"key": "sourcing", "name": "Job sourcing", "model": "none for boards; research model for weekly web search",
      "job": "Reads Greenhouse, Lever and Ashby boards directly; keeps Director+ commercial US roles; marks closed postings."},
-    {"key": "reader", "name": "Requirement reader", "model": "bulk", "job": "Reads each new or changed posting 3 times; keeps the majority tags."},
+    {"key": "reader", "name": "Requirement reader", "model": "bulk", "job": "Reads each new or changed posting once: each requirement with its exact quote, required or preferred."},
     {"key": "hire_research", "name": "Hire research", "model": "monthly task on your Mac", "job": "Reads recent hires' profiles (read-only); derived values only, filed for approval."},
     {"key": "company_facts", "name": "Company facts", "model": "research", "job": "Checks unverified IPO and acquisition dates by web search; files confirmations for approval."},
     {"key": "level", "name": "Level assessor", "model": "research", "job": "Reads each posting's full description and judges its real level from scope, team, revenue ownership and experience required, quoting the evidence; titles alone are not trusted."},

@@ -140,6 +140,7 @@ def build(ev: dict, feats: dict | None, matches: dict[str, float]) -> dict:
             "requirements_read": r.get("requirements_read", 0),
             "rank_score": r["rank_score"], "hard_gaps": [g["label"] for g in r["hard_gaps"]],
             "gaps": [g["label"] for g in r["gaps"][:4]],
+            "fit_version": r.get("fit_version", "v1"), "fit_summary": r.get("fit_summary", ""),
             "opportunity": r["opportunity"]["score"] if r.get("opportunity") else None,
             "level_relation": relation(band, est),
         })
@@ -159,6 +160,7 @@ def build(ev: dict, feats: dict | None, matches: dict[str, float]) -> dict:
             "requirements_read": r.get("requirements_read", 0),
             "rank_score": r["rank_score"], "outside": r["soft_reasons"], "hard_gaps": [g["label"] for g in r["hard_gaps"]],
             "gaps": [g["label"] for g in r["gaps"][:3]],
+            "fit_version": r.get("fit_version", "v1"), "fit_summary": r.get("fit_summary", ""),
             "level_note": (f'Title reads {lv.get("title_band")}; the description reads {lv.get("band")} ({lv.get("confidence")} confidence): '
                            f'{lv.get("summary", "")}') if lv and lv.get("band") != lv.get("title_band") else "",
             "level_evidence": lv.get("evidence", [])[:3] if lv else [],

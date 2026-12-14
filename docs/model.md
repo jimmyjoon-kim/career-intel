@@ -140,7 +140,8 @@ Applies only to the market a job is based in (US jobs: US experience; APAC jobs:
 - Buzzwords written into full sentences still raise text-read factors. Weighting evidence by role months is the fix.
 - Title templates (a CEO or GM title implies P&L and people management) apply at any employer size.
 - Employer tiers come from a hand-written list that leans toward ad tech and AI; it is static, not by date.
-- Job-fit requirement weights come from posting frequency only; they are not yet checked against hire profiles.
+- Job-fit requirement weights come from posting frequency only (fit v1); they are not yet checked against hire
+  profiles. Fit v2 (section 3d) does not use posting frequency; its weights are judgments, also unchecked.
 - The position range holds caps and weights fixed, so it is somewhat too narrow.
 
 ## 3c. Validation run against an outside outcome (2026-11-12, n = 99 holders read at hire)
@@ -157,6 +158,40 @@ Why it cannot work yet: every holder was hired into a leader seat, so this compa
 from search, not a random sample; 30 positives is too few. Weights stay the expert prior, labeled unvalidated. What
 would validate them: recorded outcomes (applied, interview, offer) from users, or a comparison group of people one
 level below the role.
+
+## 3d. Job fit: how well your record meets one posting's stated requirements (reader v2, fit v2; 2026-12-14)
+Reading (reader v2). One model read per posting lists its requirements. Each one keeps the exact quote from the
+posting, required or preferred as the posting words it, a taxonomy tag when one fits (otherwise a short label and a
+category, so engineering, product, finance and other functions can be read), and years or level when stated. Code
+checks every quote against the posting text (spacing, case and quote marks ignored) and drops requirements whose quote
+is not there; the number dropped is kept. When more than 25% of quotes fail (judgment), one more read runs on the
+stronger model. A posting is read again only when its text or the reader version changes. Stated minimum level, scope,
+years and work-authorization quotes are read in the same pass and feed the screen.
+
+Fit v2 (selected with FIT_VERSION=v2; v1 stays the default until the before / after is run on live data):
+- Each requirement is met (1), partly met (0.5) or not met (0) from the evidence on your profile, as in v1; the
+  evidence line is shown next to the quote. A requirement with no taxonomy item is shown as "not assessed" and does
+  not enter the number (evidence matching for open-vocabulary requirements is plan C2, not built).
+- Required part R = (sum of matches on required + 2 x 0.5) / (number required + 2); preferred part P likewise.
+- Fit = 0.75 R + 0.25 P; fit = R when the posting lists no preferred requirement.
+- The two pseudo-requirements at 0.5 pull a short list toward the middle: one met requirement gives 67, ten give 92;
+  no posting reaches 100. The count is shown: "meets 5 of 6 required; 3.5 of 7 preferred; 2 not assessed".
+- Stated years: met when your years reach them, else 0.5 (as v1). A required management, education, domain or years
+  item at zero is flagged and ranks the posting lower; it is not removed.
+- Under half of the read quotes found in the posting: "partly read", no number.
+- Screens stay pass / fail and outside the number: work authorization, stated minimum level, single-country scope,
+  location. Market fit (section 3a) is applied to the result as for v1.
+- Parameters, all judgments, not measured: 0.75 required share, 2 pseudo-requirements, 0.5 neutral value, 0.5 for
+  years short, 25% quote-failure limit, "under half" partly-read limit, the core groups. To be re-estimated from
+  recorded outcomes (plan C4), never tuned to one person's results.
+What it measures: the share of a posting's stated requirements your recorded evidence meets, discounted when the
+posting states few. What it does not measure: whether the employer enforces the list (postings are a weak guide; the
+required / preferred split is shown first), requirements outside the taxonomy, the strength of evidence beyond
+met / partly / not met, or any hiring likelihood.
+Fit v1 (default today): a weighted share of the posting's tags met, with weights from how often postings in the role
+cluster ask for each tag (common minimum 0, mid 1, discriminator 3), pulled toward 50% by a prior worth one
+discriminator. Under v1, a posting read by reader v2 keeps scoring from its earlier tags, so the reader change alone
+does not move v1 fit.
 
 ## 4. What it does not know
 US network, size and scope of each business run, how competitive each hire was, reputation, interview performance,

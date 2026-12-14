@@ -56,7 +56,8 @@ def init_db() -> None:
                     "ALTER TABLE pool_requests ADD COLUMN IF NOT EXISTS approved BOOLEAN DEFAULT TRUE",
                     "ALTER TABLE pool_requests ADD COLUMN IF NOT EXISTS shared_with JSON DEFAULT '[]'::json",
                     "ALTER TABLE boards ADD COLUMN IF NOT EXISTS verified BOOLEAN DEFAULT FALSE",
-                    "ALTER TABLE boards ADD COLUMN IF NOT EXISTS removed BOOLEAN DEFAULT FALSE"):
+                    "ALTER TABLE boards ADD COLUMN IF NOT EXISTS removed BOOLEAN DEFAULT FALSE",
+                    "ALTER TABLE postings ADD COLUMN IF NOT EXISTS requirements JSON DEFAULT '{}'::json"):
             conn.execute(text(ddl))
 
 
