@@ -19,6 +19,7 @@ def test_publish_health_commits_only_the_health_file(tmp_path):
     _git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
     _git(tmp_path, "clone", "-q", str(origin), str(work))
     _git(work, "checkout", "-q", "-b", "main")
+    _git(work, "config", "user.email", "t@example.com"), _git(work, "config", "user.name", "t")  # CI runners have no git identity
     (work / "scripts").mkdir()
     shutil.copy(ROOT / "scripts" / "publish_health.sh", work / "scripts" / "publish_health.sh")
     (work / "ops" / "health").mkdir(parents=True)
