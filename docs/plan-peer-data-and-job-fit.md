@@ -59,5 +59,14 @@ in the reviews; parameters without a source are judgments and are labeled.
    required / preferred split is shown first and weighted only after outcomes confirm it.
 4. Feedback: record saved / dismissed / applied / interview / offer now; Bayesian bonus per company, role and level;
    logistic ranking only from 100 outcomes.
+Status 2026-12-14 (branch ws-a, not yet deployed):
+- C1 built as reader v2 (backend/app/agents/requirements.py): one read, exact quotes checked in code, required /
+  preferred, taxonomy tag or open label with category, min level / scope / years / authorization in the same read,
+  stored in postings.requirements with reader version and text fingerprint. Not done: ESCO / O*NET mapping; batch API.
+  Measured offline on 14 synthetic labeled postings only; the 50 real labeled postings are measured on the Mac with
+  scripts/fit_label_eval.py.
+- C2 not built: open-vocabulary requirements without a taxonomy tag are shown as "not assessed".
+- C3 built as fit v2 (backend/app/scoring.py score_v2) with mu = 0.5 fixed (not your own family average);
+  FIT_VERSION=v2 selects it; v1 stays default until scripts/fit_before_after.py is run on live data.
 5. Per posting peer statement: "position X among N holders of this role at this level band (provisional under 20)";
    no per-posting edge is claimed (validation AUC 0.37-0.50).

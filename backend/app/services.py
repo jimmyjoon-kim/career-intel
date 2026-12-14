@@ -12,16 +12,21 @@ def _tags_with_geo(p: Posting) -> list[str]:
 
     from .v2.segment import posting_segment_cached
 
-    tags = [t for t in (p.tags or []) if not t.startswith(("geo_", "seg_"))]
+    from .agents.requirements import fit_tags
+
+    tags = [t for t in fit_tags(p) if not t.startswith(("geo_", "seg_"))]
     extra = list(posting_geo_cached(p)["tags"]) + list(posting_segment_cached(p))
     return tags + [t for t in extra if t not in tags]
 
 
 def posting_view(p: Posting) -> PostingView:
+    from .agents.requirements import read_meta, usable_read
+
     return PostingView(
         id=p.id, company=p.company, title=p.title, level_band=p.level_band, role_cluster=p.role_cluster,
         location=p.location, remote_flag=p.remote_flag, bay_area=p.bay_area, no_sponsorship=p.no_sponsorship,
         status=p.status, tags=_tags_with_geo(p), years_required=p.years_required, scope=p.scope or "",
+        requirements=usable_read(p), read_meta=read_meta(p),
     )
 
 
@@ -47,6 +52,7 @@ def profile_view(prof: Profile | None, feats: dict | None = None) -> ProfileView
         target_roles=list(prof.target_roles or []),
         years_experience=years,
         matches=matches,
+        evidence={k: str(v.get("evidence") or "") for k, v in (prof.tag_matches or {}).items() if isinstance(v, dict)},
     )
 
 
@@ -158,6 +164,11 @@ def posting_dict(p: Posting) -> dict:
     }
 
 
+# Fit explanation fields added by fit v2 (scoring.score_v2); v1 rows carry only fit_version.
+FIT_V2_FIELDS = ("fit_version", "fit_note", "fit_summary", "required_met", "required_n", "preferred_met", "preferred_n",
+                 "not_assessed_n", "partly_read", "quotes_dropped", "required_zero_core", "requirements_detail", "fit_parts")
+
+
 def row_dict(r: dict) -> dict:
     return {
         "posting": posting_dict(r["posting"]),
@@ -166,4 +177,5 @@ def row_dict(r: dict) -> dict:
         "has_zero_hard_gap": r["has_zero_hard_gap"], "hard_gaps": r["hard_gaps"], "gaps": r["gaps"],
         "opportunity": r.get("opportunity"), "market_fit": r.get("market_fit"),
         "not_read": r.get("not_read", False), "requirements_read": r.get("requirements_read", 0),
+        **{k: r[k] for k in FIT_V2_FIELDS if k in r},
     }

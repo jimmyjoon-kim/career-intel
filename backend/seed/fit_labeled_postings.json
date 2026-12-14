@@ -1,0 +1,432 @@
+{
+ "_about": "Synthetic postings with hand-labeled requirements (exact quote, required / preferred, taxonomy tag or null). Used by tests/test_requirements_reader.py (offline) and scripts/fit_label_eval.py (real reader). No real employer or person.",
+ "postings": [
+  {
+   "id": "partnerships_director",
+   "function": "commercial",
+   "title": "Director, Strategic Partnerships",
+   "description": "Synthetic Co. builds developer tools. You will own our largest platform partnerships worldwide.\n\nWhat you'll bring:\n- 12+ years of experience in partnerships or business development\n- Track record of structuring and negotiating complex commercial agreements\n- Experience managing and growing a team of partner managers\n- Bachelor's degree or equivalent experience\n\nNice to have:\n- Experience with cloud marketplaces such as AWS or Google Cloud\n- Background in B2B SaaS\n\nWe are unable to sponsor work visas for this position.",
+   "expected": [
+    {
+     "quote": "12+ years of experience in partnerships or business development",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Track record of structuring and negotiating complex commercial agreements",
+     "kind": "required",
+     "tag": "skill_deal_structuring"
+    },
+    {
+     "quote": "Experience managing and growing a team of partner managers",
+     "kind": "required",
+     "tag": "team_mgmt"
+    },
+    {
+     "quote": "Bachelor's degree or equivalent experience",
+     "kind": "required",
+     "tag": "edu_bachelors"
+    },
+    {
+     "quote": "Experience with cloud marketplaces such as AWS or Google Cloud",
+     "kind": "preferred",
+     "tag": "skill_hyperscaler"
+    },
+    {
+     "quote": "Background in B2B SaaS",
+     "kind": "preferred",
+     "tag": "domain_saas"
+    }
+   ]
+  },
+  {
+   "id": "ad_sales_vp",
+   "function": "commercial",
+   "title": "VP, Advertising Sales",
+   "description": "Synthetic Media sells video advertising across North America.\n\nWhat you'll bring:\n- 15+ years selling digital advertising to agencies and brands\n- Proven leadership of a sales organization of 30 or more people\n- Strong relationships with holding company agency leaders\n- Ownership of a revenue target above $100M\n\nNice to have:\n- Experience with programmatic guaranteed deals\n- Knowledge of measurement and attribution vendors",
+   "expected": [
+    {
+     "quote": "15+ years selling digital advertising to agencies and brands",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Proven leadership of a sales organization of 30 or more people",
+     "kind": "required",
+     "tag": "team_large"
+    },
+    {
+     "quote": "Strong relationships with holding company agency leaders",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Ownership of a revenue target above $100M",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience with programmatic guaranteed deals",
+     "kind": "preferred",
+     "tag": "skill_programmatic"
+    },
+    {
+     "quote": "Knowledge of measurement and attribution vendors",
+     "kind": "preferred",
+     "tag": "skill_measurement_attribution"
+    }
+   ]
+  },
+  {
+   "id": "growth_director",
+   "function": "commercial",
+   "title": "Director of Growth",
+   "description": "Help us grow a consumer marketplace from one city to twenty.\n\nWhat you'll bring:\n- 8+ years in growth, performance marketing or user acquisition\n- Hands-on experience running paid acquisition budgets\n- Comfort with SQL and experimentation\n\nNice to have:\n- Experience at a two-sided marketplace",
+   "expected": [
+    {
+     "quote": "8+ years in growth, performance marketing or user acquisition",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Hands-on experience running paid acquisition budgets",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Comfort with SQL and experimentation",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience at a two-sided marketplace",
+     "kind": "preferred",
+     "tag": "domain_marketplace"
+    }
+   ]
+  },
+  {
+   "id": "rev_ops_director",
+   "function": "commercial",
+   "title": "Director, Revenue Operations",
+   "description": "Own forecasting and planning for a 200-person go-to-market team.\n\nWhat you'll bring:\n- 10 years of experience in revenue operations, sales operations or finance\n- Deep knowledge of Salesforce and forecasting tools\n- Experience designing territory and compensation plans\n\nNice to have:\n- MBA preferred",
+   "expected": [
+    {
+     "quote": "10 years of experience in revenue operations, sales operations or finance",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Deep knowledge of Salesforce and forecasting tools",
+     "kind": "required",
+     "tag": "skill_forecasting_crm"
+    },
+    {
+     "quote": "Experience designing territory and compensation plans",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "MBA preferred",
+     "kind": "preferred",
+     "tag": null
+    }
+   ]
+  },
+  {
+   "id": "bd_head_apac",
+   "function": "commercial",
+   "title": "Head of Business Development, APAC",
+   "description": "Lead business development across Asia Pacific for a payments company.\n\nWhat you'll bring:\n- Experience building partnerships with banks and payment providers in Asia\n- Fluency in English and one of Japanese, Korean or Mandarin\n- At least 10 years of commercial experience\n\nNice to have:\n- Prior start-up experience is a plus",
+   "expected": [
+    {
+     "quote": "Experience building partnerships with banks and payment providers in Asia",
+     "kind": "required",
+     "tag": "skill_payments"
+    },
+    {
+     "quote": "Fluency in English and one of Japanese, Korean or Mandarin",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "At least 10 years of commercial experience",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Prior start-up experience is a plus",
+     "kind": "preferred",
+     "tag": null
+    }
+   ]
+  },
+  {
+   "id": "enterprise_sales_vp",
+   "function": "commercial",
+   "title": "VP, Enterprise Sales",
+   "description": "Scale enterprise revenue for our AI platform.\n\nWhat you'll bring:\n- Experience selling enterprise software to Fortune 500 companies\n- Experience leading leaders: managing managers of account executives\n- Track record of closing seven-figure deals\n\nNice to have:\n- Experience selling AI or machine learning products",
+   "expected": [
+    {
+     "quote": "Experience selling enterprise software to Fortune 500 companies",
+     "kind": "required",
+     "tag": "skill_enterprise_sales"
+    },
+    {
+     "quote": "Experience leading leaders: managing managers of account executives",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Track record of closing seven-figure deals",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience selling AI or machine learning products",
+     "kind": "preferred",
+     "tag": "domain_ai"
+    }
+   ]
+  },
+  {
+   "id": "eng_manager",
+   "function": "engineering",
+   "title": "Engineering Manager, Payments Platform",
+   "description": "Lead a team of backend engineers building payment rails.\n\nWhat you'll bring:\n- 5+ years of software engineering experience in Go, Java or Python\n- 2+ years managing engineers\n- Experience operating distributed systems in production\n- BS in Computer Science or a related field\n\nNice to have:\n- Experience with PCI compliance",
+   "expected": [
+    {
+     "quote": "5+ years of software engineering experience in Go, Java or Python",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "2+ years managing engineers",
+     "kind": "required",
+     "tag": "team_mgmt"
+    },
+    {
+     "quote": "Experience operating distributed systems in production",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "BS in Computer Science or a related field",
+     "kind": "required",
+     "tag": "edu_technical"
+    },
+    {
+     "quote": "Experience with PCI compliance",
+     "kind": "preferred",
+     "tag": null
+    }
+   ]
+  },
+  {
+   "id": "product_director",
+   "function": "product",
+   "title": "Director of Product, Ads",
+   "description": "Own the roadmap for our advertiser tools.\n\nWhat you'll bring:\n- 8+ years of product management experience\n- Experience shipping products for advertisers or marketers\n- Ability to write clear product requirements and work with engineering leads\n\nNice to have:\n- Experience with machine learning ranking systems\n- Technical degree",
+   "expected": [
+    {
+     "quote": "8+ years of product management experience",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience shipping products for advertisers or marketers",
+     "kind": "required",
+     "tag": "domain_adtech"
+    },
+    {
+     "quote": "Ability to write clear product requirements and work with engineering leads",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience with machine learning ranking systems",
+     "kind": "preferred",
+     "tag": "domain_ai"
+    },
+    {
+     "quote": "Technical degree",
+     "kind": "preferred",
+     "tag": "edu_technical"
+    }
+   ]
+  },
+  {
+   "id": "finance_director",
+   "function": "finance",
+   "title": "Director of FP&A",
+   "description": "Partner with the CFO on planning and reporting.\n\nWhat you'll bring:\n- CPA or CFA certification\n- 10+ years in financial planning and analysis\n- Advanced Excel and financial modeling skills\n\nNice to have:\n- Public company reporting experience\n- Experience in a SaaS business",
+   "expected": [
+    {
+     "quote": "CPA or CFA certification",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "10+ years in financial planning and analysis",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Advanced Excel and financial modeling skills",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Public company reporting experience",
+     "kind": "preferred",
+     "tag": null
+    },
+    {
+     "quote": "Experience in a SaaS business",
+     "kind": "preferred",
+     "tag": "domain_saas"
+    }
+   ]
+  },
+  {
+   "id": "legal_counsel",
+   "function": "legal",
+   "title": "Senior Commercial Counsel",
+   "description": "Support our sales and partnerships teams on commercial contracts.\n\nWhat you'll bring:\n- JD from an accredited law school and admission to at least one US state bar\n- 6+ years of commercial contracting experience at a law firm or in-house\n- Experience negotiating data protection agreements\n\nNice to have:\n- Experience with advertising technology contracts",
+   "expected": [
+    {
+     "quote": "JD from an accredited law school and admission to at least one US state bar",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "6+ years of commercial contracting experience at a law firm or in-house",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience negotiating data protection agreements",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience with advertising technology contracts",
+     "kind": "preferred",
+     "tag": "domain_adtech"
+    }
+   ]
+  },
+  {
+   "id": "data_science_lead",
+   "function": "data",
+   "title": "Lead Data Scientist",
+   "description": "Build forecasting models for our ad marketplace.\n\nWhat you'll bring:\n- PhD or MS in statistics, computer science or a related field\n- Strong Python and SQL skills\n- Experience with causal inference and experimentation\n\nNice to have:\n- Experience with auction or marketplace data",
+   "expected": [
+    {
+     "quote": "PhD or MS in statistics, computer science or a related field",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Strong Python and SQL skills",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience with causal inference and experimentation",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience with auction or marketplace data",
+     "kind": "preferred",
+     "tag": null
+    }
+   ]
+  },
+  {
+   "id": "design_director",
+   "function": "design",
+   "title": "Director of Product Design",
+   "description": "Lead the design team for our mobile apps.\n\nWhat you'll bring:\n- 10+ years of product design experience with a strong portfolio\n- Experience leading and hiring designers\n- Excellent skills in Figma and prototyping\n\nNice to have:\n- Experience designing for mobile games",
+   "expected": [
+    {
+     "quote": "10+ years of product design experience with a strong portfolio",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience leading and hiring designers",
+     "kind": "required",
+     "tag": "team_mgmt"
+    },
+    {
+     "quote": "Excellent skills in Figma and prototyping",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience designing for mobile games",
+     "kind": "preferred",
+     "tag": "domain_mobile"
+    }
+   ]
+  },
+  {
+   "id": "people_director",
+   "function": "people",
+   "title": "Director, People Partners",
+   "description": "Partner with leaders across engineering and sales.\n\nWhat you'll bring:\n- 8+ years as an HR business partner\n- Experience supporting organizations through rapid growth\n- Knowledge of US employment law\n\nNice to have:\n- SHRM-SCP certification",
+   "expected": [
+    {
+     "quote": "8+ years as an HR business partner",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience supporting organizations through rapid growth",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Knowledge of US employment law",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "SHRM-SCP certification",
+     "kind": "preferred",
+     "tag": null
+    }
+   ]
+  },
+  {
+   "id": "marketing_director",
+   "function": "marketing",
+   "title": "Director, Product Marketing",
+   "description": "Tell the story of our developer platform.\n\nWhat you'll bring:\n- 7+ years in product marketing for technical products\n- Experience launching APIs or SDKs to developers\n- Strong writing and presentation skills\n\nNice to have:\n- Experience with demand generation programs",
+   "expected": [
+    {
+     "quote": "7+ years in product marketing for technical products",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience launching APIs or SDKs to developers",
+     "kind": "required",
+     "tag": "skill_sdk_api"
+    },
+    {
+     "quote": "Strong writing and presentation skills",
+     "kind": "required",
+     "tag": null
+    },
+    {
+     "quote": "Experience with demand generation programs",
+     "kind": "preferred",
+     "tag": "skill_demand_gen"
+    }
+   ]
+  }
+ ]
+}

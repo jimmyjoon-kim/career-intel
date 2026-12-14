@@ -102,6 +102,8 @@ class Posting(Base):
     source: Mapped[str] = mapped_column(String(40), default="csv")  # csv | greenhouse | lever | ashby | web | manual
     # Requirement reader agreement: {"runs": 3, "agreed": [...], "disputed": [...], "model": str}
     read_check: Mapped[dict] = mapped_column(JSON, default=dict)
+    # Requirement reader v2: {"version", "hash", "items": [{quote, kind, tag, label, category, years, level}], ...}
+    requirements: Mapped[dict] = mapped_column(JSON, default=dict)
 
 
 class Chunk(Base):
