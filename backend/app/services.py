@@ -76,7 +76,9 @@ def evaluate(db: Session, user: User) -> dict:
     card, feats, _ = scorecard(db, user.profile, n_boot=0)
     # One peer group per role family that has enough holders; each posting is scored against its own family's group.
     fams = [f for f in families.all_families(db)]
-    ready = {f["key"] for f in families.status(db) if f["state"] == "ready"}
+    from .v2.service import ready_keys
+
+    ready = ready_keys(db)  # read only: a page load must not create or reopen pool requests (families.status writes)
     cards = {"Partnerships": card} if card else {}
     for k in ready - set(cards):
         c, _, _ = scorecard(db, user.profile, n_boot=0, cluster=k)

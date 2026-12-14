@@ -118,7 +118,8 @@ def load_reference(db: Session, cluster: str = DEFAULT_CLUSTER) -> Reference | N
         rows = leaders
     if not rows:
         return None
-    return Reference(cluster, [{"company": r.company, "title": r.title, **r.features} for r in rows])
+    # "_as_of" (the file's collection month) is read by the top-tier summary only; the score never reads it.
+    return Reference(cluster, [{"company": r.company, "title": r.title, **r.features, "_as_of": r.as_of} for r in rows])
 
 
 def reference_meta(db: Session, cluster: str = DEFAULT_CLUSTER) -> dict:
@@ -136,7 +137,8 @@ def experience_source(prof: Profile | None) -> tuple[str, str]:
     return "", "none"
 
 
-def user_features(prof: Profile | None) -> dict | None:
+def user_features(prof: Profile | None, db: Session | None = None) -> dict | None:
+    """db: the request's session, reused for the company caches (no extra sessions are opened when it is given)."""
     from .reader import merge_education, merge_roles, parse_linkedin
 
     text, source = experience_source(prof)
@@ -189,20 +191,26 @@ def user_features(prof: Profile | None) -> dict | None:
         ra["ugm"] = runs_unified(r["company"], ra["lv"], ra["tags"], r["title"])
     from .industry import user_path
 
-    try:
+    from contextlib import nullcontext
+
+    def _session():
+        if db is not None:
+            return nullcontext(db)
         from ..db import SessionLocal
+
+        return SessionLocal()
+    try:
         from .industry import load_cache
 
-        with SessionLocal() as s:
+        with _session() as s:
             cache = load_cache(s)
     except Exception:  # noqa: BLE001  (no database: listed companies only)
         cache = {}
     f["industry"] = user_path(roles, cache)
     try:
-        from ..db import SessionLocal
         from .industry import company_size, load_sizes
 
-        with SessionLocal() as s:
+        with _session() as s:
             sizes = load_sizes(s)
         rr = f.get("recent_role") or {}
         f["LV_size"] = company_size(rr.get("company", ""), sizes)
@@ -254,8 +262,157 @@ def scorecard(db: Session, prof: Profile | None, *, n_boot: int = 1000,
     if ref is None or len(ref.rows) < 10:
         return None, None, (f"No group of {cluster} role holders yet." if cluster != DEFAULT_CLUSTER
                             else "No reference holders loaded. Run the seed step.")
-    feats = user_features(prof)
+    feats = user_features(prof, db)
     if feats is None:
-        return None, None, "No roles could be read. Paste your LinkedIn Experience text on the Profile page."
+        return None, None, ("No roles could be read. Paste your LinkedIn Experience text, or a CV whose roles carry dates "
+                            "(for example 'Jan 2016 - Mar 2023', '03/2016 - 05/2023' or '2016.03 - 2023.05'), on the Profile page.")
     card = base_scorecard(feats, ref, months_left=months_left(prof.target_date if prof else ""), n_boot=n_boot)
     return card, feats, ""
+
+
+def ready_keys(db: Session) -> set[str]:
+    """Role families with a peer group (the same rule as families.status 'ready'), read only: no request is created or
+    reopened here, so a page load never writes. The scheduled scoring step keeps the requests current."""
+    from . import families
+
+    return {f["key"] for f in families.all_families(db) if families.holders(db, f["key"]) >= families.READY_AT}
+
+
+# ------------------------------------------------------------------ top tier: who they are and what they had at hire
+FUNC_LABELS = {"func_partnerships": "Partnerships / alliances", "func_bd": "Business development",
+               "func_channel": "Channel / reseller", "func_ad_sales": "Ad sales", "func_enterprise_sales": "Enterprise sales",
+               "func_growth": "Growth", "func_supply_side": "Supply side (publishers)", "func_demand_side": "Demand side (advertisers)"}
+
+
+def _median(xs: list[float]) -> float | None:
+    xs = sorted(x for x in xs if x is not None)
+    if not xs:
+        return None
+    m = len(xs) // 2
+    return round(xs[m] if len(xs) % 2 else (xs[m - 1] + xs[m]) / 2, 1)
+
+
+def _q(xs: list[float], q: float) -> float | None:
+    xs = sorted(x for x in xs if x is not None)
+    if not xs:
+        return None
+    return round(xs[min(len(xs) - 1, max(0, int(round(q * (len(xs) - 1)))))], 1)
+
+
+def top_tier_rows(ref: Reference) -> tuple[list[dict], str | None]:
+    """The top tier exactly as the model defines it (model.base_scorecard, v3.8): holders whose seat is at a Tier 1
+    employer; Tier 1 or 2 if fewer than 5; none if fewer than 5 or if it would be every holder."""
+    from .model import TOP_MIN
+    from .reader import company_tier
+
+    seat = [company_tier(r.get("company") or "") for r in ref.rows]
+    top, basis = [r for r, t in zip(ref.rows, seat) if t == 1], "holders hired into Tier 1 employers"
+    if len(top) < TOP_MIN:
+        top, basis = [r for r, t in zip(ref.rows, seat) if t in (1, 2)], "holders hired into Tier 1 or Tier 2 employers"
+    if len(top) < TOP_MIN or len(top) == len(ref.rows):
+        return [], None
+    return top, basis
+
+
+def _path_steps(ra: list[dict]) -> list[int]:
+    """Title bands held 12+ months before the hire, oldest first, repeats merged."""
+    seq: list[int] = []
+    for r in sorted(ra, key=lambda r: (r.get("y0") or 0, r.get("y1") or 0)):
+        if r.get("lv") is None or int(r.get("months") or 0) < 12:
+            continue
+        if not seq or seq[-1] != r["lv"]:
+            seq.append(int(r["lv"]))
+    return seq
+
+
+def top_tier_profile(ref: Reference, card: dict, feats: dict | None, meta: dict | None = None) -> dict:
+    """Who the top tier is and what they had when they were hired, from stored derived values only (no names, links or
+    text): seat counts, hire months, employer tier and level at hire, years of experience, major-company employers,
+    the sequence of title bands before the hire and the function of their last role before it."""
+    from collections import Counter
+
+    from .reader import LEVEL_NAMES
+
+    top, basis = top_tier_rows(ref)
+    tt = card.get("top_tier") or {}
+    out: dict = {"n": len(top), "of": ref.n, "basis": basis, "definition": tt.get("definition"),
+                 "provisional": ref.n < 20, "source": (meta or {}).get("source", ""), "as_of": (meta or {}).get("as_of", ""),
+                 "consistent": len(top) == (tt.get("n") or 0)}
+    if not top:
+        out["empty_reason"] = ("Fewer than 5 of these holders were hired into Tier 1 or Tier 2 employers, so no top tier is "
+                               "shown yet. Gaps are measured against the median holder until more holders are collected.")
+        return out
+    hired = sorted(r["hired"] for r in top if r.get("hired"))
+    files = sorted({r.get("_as_of") for r in top if r.get("_as_of")})
+    out.update({
+        "employers": len({(r.get("company") or "").strip().lower() for r in top if r.get("company")}),
+        "hired_range": [hired[0], hired[-1]] if hired else None, "hired_known": len(hired),
+        "collected": [files[0], files[-1]] if files else None,
+        "read_at_hire": sum(1 for r in top if r.get("rv") == 2),
+    })
+    k = len(top)
+
+    def dist(key, names):
+        vals = [r.get(key) for r in top if r.get(key) is not None]
+        c = Counter(vals)
+        return {"n": len(vals), "rows": [{"label": names(v), "count": c[v], "share": round(c[v] / len(vals), 2)}
+                                         for v in sorted(c, reverse=True)]} if vals else {"n": 0, "rows": []}
+
+    you = feats or {}
+    before = [
+        {"key": "tier", "label": "Employer tier of the last role held 12+ months before the hire",
+         **dist("tier", lambda v: f"Tier {v}"),
+         "you": f"Tier {you['tier']}" if you.get("tier") else None},
+        {"key": "LV", "label": "Title band of the last role held 12+ months before the hire",
+         **dist("LV", lambda v: LEVEL_NAMES.get(v, str(v))),
+         "you": LEVEL_NAMES.get(you.get("LV")) if you.get("LV") is not None else None},
+    ]
+    yoe = [r.get("YOE") for r in top if r.get("YOE") is not None]
+    pd = [r.get("PD") for r in top if r.get("PD") is not None]
+    nums = [
+        {"key": "YOE", "label": "Years of experience at hire", "n": len(yoe), "median": _median(yoe),
+         "p25": _q(yoe, 0.25), "p75": _q(yoe, 0.75), "you": you.get("YOE_raw")},
+        {"key": "PD", "label": "Distinct Tier 1 / 2 employers before the hire (12+ month roles)", "n": len(pd),
+         "median": _median(pd), "share_any": round(sum(1 for v in pd if v > 0) / len(pd), 2) if pd else None,
+         "you": you.get("PD")},
+    ]
+    # Path before the hire, from the anonymized role list (holders read at hire only).
+    with_ra = [r for r in top if r.get("roles_anon")]
+    seqs = Counter(tuple(_path_steps(r["roles_anon"])[-4:]) for r in with_ra)
+    band_years: dict[int, list[float]] = {}
+    major_years, last_fn = [], Counter()
+    for r in with_ra:
+        per: dict[int, int] = {}
+        for x in r["roles_anon"]:
+            if x.get("lv") is not None:
+                per[int(x["lv"])] = per.get(int(x["lv"]), 0) + int(x.get("months") or 0)
+        for b, m in per.items():
+            band_years.setdefault(b, []).append(m / 12)
+        major_years.append(sum(int(x.get("months") or 0) for x in r["roles_anon"] if x.get("tier") in (1, 2)) / 12)
+        last = max(r["roles_anon"], key=lambda x: (x.get("y1") or 0, x.get("y0") or 0))
+        for t in set(last.get("tags") or []) & set(FUNC_LABELS):
+            last_fn[t] += 1
+    n_ra = len(with_ra)
+    you_seq = _path_steps(you.get("roles_anon") or [])
+    out["path"] = {
+        "n": n_ra,
+        "sequences": [{"steps": [LEVEL_NAMES.get(b, str(b)) for b in sq], "count": c}
+                      for sq, c in seqs.most_common(3) if sq],
+        "years_at_band": [{"band": LEVEL_NAMES.get(b, str(b)), "held_by": len(v), "share": round(len(v) / n_ra, 2),
+                           "median_years": _median(v)} for b, v in sorted(band_years.items())] if n_ra else [],
+        "years_at_major": {"median": _median(major_years),
+                           "share_any": round(sum(1 for v in major_years if v > 0) / n_ra, 2)} if n_ra else None,
+        "last_role_function": [{"tag": t, "label": FUNC_LABELS[t], "count": c, "share": round(c / n_ra, 2)}
+                               for t, c in last_fn.most_common()] if n_ra else [],
+        "you": {"steps": [LEVEL_NAMES.get(b, str(b)) for b in you_seq[-4:]],
+                "years_at_major": round(sum(int(x.get("months") or 0) for x in (you.get("roles_anon") or [])
+                                            if x.get("tier") in (1, 2)) / 12, 1) if you.get("roles_anon") else None},
+        "note": (None if n_ra == k else f"The path is read for {n_ra} of {k} top-tier holders; the others were collected "
+                 "before role lists were kept (from 2026-11-02)."),
+    }
+    out["before_hire"] = before
+    out["numbers"] = nums
+    out["signals"] = tt.get("distinct_signals") or []
+    out["basis_note"] = (f"{out['read_at_hire']} of {k} read as of their hire date; the rest include the seat they hold now."
+                         if out["read_at_hire"] < k else f"All {k} read as of their hire date.")
+    return out
