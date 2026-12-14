@@ -1,0 +1,197 @@
+{
+ "checks": [
+  {
+   "check": "backup_age",
+   "expected": "newest backup <= 48h old",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 2,
+   "value": "0h ago"
+  },
+  {
+   "check": "boards_ok",
+   "expected": ">= 80% of boards answered",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 2,
+   "value": "118/118"
+  },
+  {
+   "check": "collection_progress_7d",
+   "expected": "> 0 while any role is under target",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 1,
+   "value": "0 new holders in 7 days"
+  },
+  {
+   "check": "collection_requested",
+   "expected": "every role under target has an open request",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 1,
+   "value": "0 roles under target, 0 requested"
+  },
+  {
+   "check": "collector_heartbeat",
+   "expected": "last 'done' within 26h",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 2,
+   "value": "done 150h ago"
+  },
+  {
+   "check": "dispatcher_heartbeat",
+   "expected": "<= 30 min while jobs are pending",
+   "failed_runs": 8,
+   "ok": true,
+   "severity": 2,
+   "value": "45239 min ago, 0 jobs pending"
+  },
+  {
+   "check": "holders_at_hire",
+   "expected": "information: council triggers at 150 / 250 / 400 in total",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 3,
+   "value": "212 total; Ad Sales 35, BD / Alliances 35, Enterprise / tech sales 34, GM / Regional lead 34, Growth 39, Partnerships 35"
+  },
+  {
+   "check": "inbox_unread_1h",
+   "expected": "0",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 2,
+   "value": "0"
+  },
+  {
+   "check": "llm_spend",
+   "expected": "< 80% of the monthly cap",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 1,
+   "value": "$2.25 of $10.00"
+  },
+  {
+   "check": "model_matches_registry",
+   "expected": "0 calls on a model other than the one assigned",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 1,
+   "value": "0"
+  },
+  {
+   "check": "outcomes_recorded",
+   "expected": "information: 30 for a first look, 100 for fitted weights",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 2,
+   "value": "0"
+  },
+  {
+   "check": "peer_groups_balanced",
+   "expected": "n >= 20, employers >= 5, largest <= 25%",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 2,
+   "value": "0 of 6 roles thin or concentrated"
+  },
+  {
+   "check": "posting_concentration",
+   "expected": "largest company <= 15% of open postings",
+   "failed_runs": 8,
+   "ok": true,
+   "severity": 2,
+   "value": "Braze 30/397"
+  },
+  {
+   "check": "postings_fresh_2d",
+   "expected": ">= 90% of board postings seen in 2 days",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 2,
+   "value": "359/359"
+  },
+  {
+   "check": "privacy_no_personal_fields",
+   "expected": "0 holders carrying personal fields",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 1,
+   "value": "0"
+  },
+  {
+   "check": "run_daily",
+   "expected": "<= 26h",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 1,
+   "value": "14h ago"
+  },
+  {
+   "check": "run_monthly",
+   "expected": "<= 840h",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 1,
+   "value": "178h ago"
+  },
+  {
+   "check": "run_weekly",
+   "expected": "<= 192h",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 1,
+   "value": "11h ago"
+  },
+  {
+   "check": "score_drift_same_model",
+   "expected": "<= 3 points between snapshots on one model version",
+   "failed_runs": 2,
+   "ok": true,
+   "severity": 1,
+   "value": "0"
+  },
+  {
+   "check": "steps_failed_24h",
+   "expected": "0",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 2,
+   "value": "0"
+  },
+  {
+   "check": "unverified_over_30d",
+   "expected": "0",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 2,
+   "value": "0"
+  },
+  {
+   "check": "weekly_audit_heartbeat",
+   "expected": "newest ops/audits file <= 8 days old",
+   "failed_runs": 0,
+   "ok": true,
+   "severity": 2,
+   "value": "0 days ago"
+  }
+ ],
+ "counts": {
+  "holders_at_hire": {
+   "by_role": {
+    "Ad Sales": 35,
+    "BD / Alliances": 35,
+    "Enterprise / tech sales": 34,
+    "GM / Regional lead": 34,
+    "Growth": 39,
+    "Partnerships": 35
+   },
+   "next_council_trigger": 250,
+   "total": 212
+  }
+ },
+ "generated_at": "2026-12-14T11:05:00+00:00",
+ "live_commit": "fde3ed4f4f14",
+ "overall": "green"
+}
