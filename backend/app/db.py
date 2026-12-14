@@ -54,7 +54,9 @@ def init_db() -> None:
                     "ALTER TABLE chunks ADD COLUMN IF NOT EXISTS content_hash VARCHAR(64) DEFAULT ''",
                     "ALTER TABLE profiles ADD COLUMN IF NOT EXISTS peer_use_consent BOOLEAN DEFAULT FALSE",
                     "ALTER TABLE pool_requests ADD COLUMN IF NOT EXISTS approved BOOLEAN DEFAULT TRUE",
-                    "ALTER TABLE pool_requests ADD COLUMN IF NOT EXISTS shared_with JSON DEFAULT '[]'::json"):
+                    "ALTER TABLE pool_requests ADD COLUMN IF NOT EXISTS shared_with JSON DEFAULT '[]'::json",
+                    "ALTER TABLE boards ADD COLUMN IF NOT EXISTS verified BOOLEAN DEFAULT FALSE",
+                    "ALTER TABLE boards ADD COLUMN IF NOT EXISTS removed BOOLEAN DEFAULT FALSE"):
             conn.execute(text(ddl))
 
 

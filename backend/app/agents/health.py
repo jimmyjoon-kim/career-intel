@@ -12,6 +12,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from . import sourcing
 from ..config import get_settings
 from ..models import AgentRun, Board, HealthCheck, PoolRequest, Posting, Proposal, ReferenceProfile, ScoreSnapshot
 
@@ -134,11 +135,11 @@ def checks(db: Session) -> list[dict]:
            and now.timestamp() - f.stat().st_mtime > 3600] if d.exists() else []
     add("inbox_unread_1h", not old, 2, len(old), "0", ", ".join(old[:5]))
     # 6. postings fresh; boards answering
-    op = list(db.scalars(select(Posting).where(Posting.status == "open", Posting.source.in_(("greenhouse", "lever", "ashby")))))
+    op = list(db.scalars(select(Posting).where(Posting.status == "open", Posting.source.in_(tuple(sourcing.SUPPORTED_ATS)))))
     cut = (now - timedelta(days=2)).date().isoformat()
     fresh = sum(1 for p in op if (p.last_seen or "") >= cut)
     add("postings_fresh_2d", not op or fresh / len(op) >= 0.9, 2, f"{fresh}/{len(op)}", ">= 90% of board postings seen in 2 days")
-    boards = list(db.scalars(select(Board).where(Board.active.is_(True))))
+    boards = list(db.scalars(select(Board).where(Board.active.is_(True), Board.verified.is_(True))))  # unverified seed boards are checked by scripts/verify_boards.py
     okb = sum(1 for b in boards if (b.last_status or "").startswith("ok"))
     add("boards_ok", not boards or okb / len(boards) >= 0.8, 2, f"{okb}/{len(boards)}", ">= 80% of boards answered")
     # 7. web-found postings not left unverified

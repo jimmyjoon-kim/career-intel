@@ -162,8 +162,8 @@ class BoardReq(BaseModel):
 
 @router.post("/boards")
 def add_board(body: BoardReq, _: User = Depends(admin_user), db: Session = Depends(get_db)):
-    if body.ats not in ("greenhouse", "lever", "ashby"):
-        raise HTTPException(400, "ats must be greenhouse, lever or ashby")
+    if body.ats not in sourcing.SUPPORTED_ATS:
+        raise HTTPException(400, "ats must be one of: " + ", ".join(sorted(sourcing.SUPPORTED_ATS)))
     db.add(Board(ats=body.ats, slug=body.slug.strip(), company=body.company.strip() or body.slug.strip()))
     db.commit()
     return {"ok": True}
