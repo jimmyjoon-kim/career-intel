@@ -5,7 +5,9 @@ set -e
 cd "$(dirname "$0")/.."
 git pull -q
 export GIT_COMMIT="$(git rev-parse HEAD)"
+mkdir -p inbox backups
 docker compose up -d --build api worker web > backups/deploy.log 2>&1
+echo "$GIT_COMMIT" > inbox/live_commit.txt
 sleep 6
 LIVE="$(curl -s -m 10 localhost:8000/api/version | sed 's/.*"commit":"\([^"]*\)".*/\1/')"
 echo "live commit: $LIVE (expected $(echo "$GIT_COMMIT" | cut -c1-12))"

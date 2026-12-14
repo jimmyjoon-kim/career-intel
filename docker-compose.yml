@@ -24,8 +24,14 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
       GIT_COMMIT: ${GIT_COMMIT:-}
       INBOX_DIR: /data/inbox
+      HEALTH_DIR: /data/health
+      AUDITS_DIR: /data/audits
+      BACKUPS_DIR: /data/backups
     volumes:
       - ./inbox:/data/inbox
+      - ./ops/health:/data/health
+      - ./ops/audits:/data/audits:ro
+      - ./backups:/data/backups:ro
     depends_on:
       db:
         condition: service_healthy
@@ -43,7 +49,14 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://career:career@db:5432/career_intel
       INBOX_DIR: /data/inbox
+      HEALTH_DIR: /data/health
+      AUDITS_DIR: /data/audits
+      BACKUPS_DIR: /data/backups
     volumes:
+      # Health file for the weekly audit (scripts/publish_health.sh commits it); audits and backups are read-only.
+      - ./ops/health:/data/health
+      - ./ops/audits:/data/audits:ro
+      - ./backups:/data/backups:ro
       # The monthly hire-research task on your Mac writes its file into ./inbox; it is deleted after reading.
       - ./inbox:/data/inbox
     depends_on:
