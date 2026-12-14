@@ -170,9 +170,12 @@ def process_file(db: Session, path: Path, run_id: int | None) -> dict:
 
 def _self_profile(db: Session, data: dict, name: str) -> dict:
     """Your own LinkedIn profile, read by the Mac task from the link you saved. Held for your review on Profile."""
-    from ..models import Profile
+    from ..models import Profile, User
 
     prof = db.scalar(select(Profile).where(Profile.user_id == int(data.get("user_id") or 0)))
+    owner = db.get(User, prof.user_id) if prof is not None else None
+    if owner is not None and not owner.is_admin:  # link reads use the owner's LinkedIn sign-in: administrator only
+        return {"file": name, "rejected": "profile links are read for the administrator only"}
     exp = (data.get("experience_text") or "").strip()
     if prof is None or not exp:
         return {"file": name, "rejected": "no matching profile or no experience text"}
@@ -188,13 +191,15 @@ def _self_profile(db: Session, data: dict, name: str) -> dict:
 
 def write_profile_requests(db: Session) -> None:
     """Profile links waiting to be read by the hire-research task on your Mac."""
-    from ..models import Profile
+    from ..models import Profile, User
 
     d = Path(get_settings().inbox_dir)
     if not d.exists():
         return
+    # Only the administrator's link is ever written: the task reads it with the owner's LinkedIn sign-in.
     pending = [{"user_id": p.user_id, "url": p.linkedin_url, "requested_at": (p.linkedin_import or {}).get("requested_at", "")}
-               for p in db.scalars(select(Profile).where(Profile.linkedin_url != ""))
+               for p in db.scalars(select(Profile).join(User, User.id == Profile.user_id)
+                                   .where(Profile.linkedin_url != "", User.is_admin.is_(True)))
                if (p.linkedin_import or {}).get("status") == "requested"]
     (d / "profile_requests.json").write_text(json.dumps({"pending": pending}, indent=1))
 

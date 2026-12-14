@@ -1,6 +1,10 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Placeholder secrets that ship in the repo; a token signed with one of these could be forged by anyone.
+INSECURE_SECRETS = {"", "change-me", "change-me-in-production"}
 
 
 class Settings(BaseSettings):
@@ -22,6 +26,12 @@ class Settings(BaseSettings):
     enable_docs: bool = False
     # Failed logins allowed per email (and 10x that overall) in 15 minutes before a temporary lock.
     login_max_failures: int = 5
+
+    # Per-user daily limits on paid actions (rolling 24 hours). The administrator is exempt.
+    quota_ask_per_day: int = 40
+    quota_search_per_day: int = 15
+    quota_locations_per_day: int = 6
+    quota_role_added_per_day: int = 6
 
     # Comma-separated emails that become admins on sign-up (can import postings, reindex).
     admin_emails: str = ""
@@ -52,6 +62,13 @@ class Settings(BaseSettings):
     voyage_max_batch_tokens: int = 8000
 
     rag_top_k: int = 8
+
+    @model_validator(mode="after")
+    def _refuse_default_secret(self):
+        if self.jwt_secret.strip() in INSECURE_SECRETS:
+            raise ValueError("JWT_SECRET is unset or still a placeholder. Set JWT_SECRET to a long random value "
+                             "(for example `openssl rand -hex 20`) before starting the app.")
+        return self
 
     @property
     def admin_email_set(self) -> set[str]:

@@ -53,19 +53,29 @@ def _custom_pattern(name: str) -> str:
     return "|".join(re.escape(w) for w in words) or re.escape(name.lower())
 
 
-def all_families(db: Session) -> list[dict]:
+def can_see(r: PoolRequest, user) -> bool:
+    """A custom role is visible to the person who typed it, anyone who typed the same role, and administrators.
+    user=None is the system itself (collection, scoring and health jobs): everything is visible."""
+    if user is None or getattr(user, "is_admin", False):
+        return True
+    return r.user_id == user.id or user.id in (r.shared_with or [])
+
+
+def all_families(db: Session, user=None) -> list[dict]:
     out = [dict(f, custom=False) for f in FAMILIES]
     known = {f["key"].lower() for f in out}
     for r in db.scalars(select(PoolRequest).order_by(PoolRequest.id)):
         if r.family.lower() not in known:
+            if not can_see(r, user):
+                continue
             out.append({"key": r.family, "label": r.family, "clusters": [], "title": r.pattern or _custom_pattern(r.family), "custom": True})
             known.add(r.family.lower())
     return out
 
 
-def family(db: Session, key: str | None) -> dict:
+def family(db: Session, key: str | None, user=None) -> dict:
     key = key or "Partnerships"
-    return next((f for f in all_families(db) if f["key"].lower() == key.lower()), dict(FAMILIES[0], custom=False))
+    return next((f for f in all_families(db, user) if f["key"].lower() == key.lower()), dict(FAMILIES[0], custom=False))
 
 
 def in_family(p: Posting, fam: dict) -> bool:
@@ -97,7 +107,7 @@ def holders_full(db: Session, key: str) -> int:
                if (r.features or {}).get("rv") == 2)
 
 
-def status(db: Session) -> list[dict]:
+def status(db: Session, user=None) -> list[dict]:
     posts = list(db.scalars(select(Posting).where(Posting.status.in_(("open", "unverified")))))
     reqs = {r.family.lower(): r for r in db.scalars(select(PoolRequest))}
     from ..models import Proposal
@@ -116,6 +126,8 @@ def status(db: Session) -> list[dict]:
         if holders_full(db, f["key"]) + waiting.get(k, 0) >= TARGET:
             continue
         r = reqs.get(k)
+        if r is not None and not r.approved:  # a non-admin's role: no holder collection until an administrator approves it
+            continue
         if r is None:
             r = PoolRequest(family=f["key"][:120], pattern="" if not f["custom"] else f["title"], user_id=None)
             db.add(r)
@@ -127,7 +139,7 @@ def status(db: Session) -> list[dict]:
     if changed:
         db.commit()
         write_requests_file(db)
-    for f in all_families(db):
+    for f in all_families(db, user):
         n = holders(db, f["key"])
         r = reqs.get(f["key"].lower())
         w = waiting.get(f["key"].lower(), 0)
@@ -135,7 +147,7 @@ def status(db: Session) -> list[dict]:
                  "requested" if r and r.status == "pending" else "provisional")
         out.append({"key": f["key"], "label": f["label"], "custom": f["custom"], "holders": n, "waiting": w,
                     "postings": sum(1 for p in posts if in_family(p, f)),
-                    "state": state,
+                    "state": state, "role_approval": "pending" if r is not None and not r.approved else "approved",
                     "requested_at": r.created_at if r else None})
     return out
 
@@ -159,12 +171,17 @@ def approve_waiting(db: Session, key: str) -> dict:
     return {"family": key, "proposals": len(props), "holders_added": added, "holders_now": holders(db, key)}
 
 
-def request_pool(db: Session, key: str, user_id: int | None, pattern: str = "") -> PoolRequest:
+def request_pool(db: Session, key: str, user_id: int | None, pattern: str = "", approved: bool = True) -> PoolRequest:
     r = db.scalar(select(PoolRequest).where(func.lower(PoolRequest.family) == key.lower()))
     if r is None:
-        r = PoolRequest(family=key.strip()[:120], pattern=pattern or "", user_id=user_id)
+        r = PoolRequest(family=key.strip()[:120], pattern=pattern or "", user_id=user_id, approved=approved,
+                        status="pending" if approved else "awaiting_approval")
         db.add(r)
-    if r.status != "pending":  # a repeat press keeps the request's place in the queue
+    elif user_id is not None and r.user_id != user_id and user_id not in (r.shared_with or []):
+        r.shared_with = list(r.shared_with or []) + [user_id]  # same role typed by someone else: visible to both
+    if not r.approved:  # waits for an administrator; nothing is queued for collection
+        r.status = "awaiting_approval"
+    elif r.status != "pending":  # a repeat press keeps the request's place in the queue
         r.status, r.created_at = "pending", datetime.now(timezone.utc)
     db.commit()
     write_requests_file(db)
@@ -213,7 +230,7 @@ def write_requests_file(db: Session) -> None:
     if not get_settings().peer_collection:
         (d / "requests.json").write_text(json.dumps({"pending": [], "note": "peer collection is paused (PEER_COLLECTION=false)"}, indent=1))
         return
-    for r in db.scalars(select(PoolRequest).where(PoolRequest.status == "pending")):
+    for r in db.scalars(select(PoolRequest).where(PoolRequest.status == "pending", PoolRequest.approved.is_not(False))):
         f = family(db, r.family)
         full = holders_full(db, r.family)
         # a full group is only topped up: REFRESH recent hires a month, not another TARGET
@@ -222,12 +239,44 @@ def write_requests_file(db: Session) -> None:
     (d / "requests.json").write_text(json.dumps({"pending": pending}, indent=1))
 
 
-def provisional(db: Session, ev: dict, prof_view, fam: dict) -> dict:
+def propose_role(db: Session, user, key: str) -> None:
+    """File a role typed by a non-admin for an administrator's approval (one pending proposal per role)."""
+    from ..models import Proposal
+
+    for p in db.scalars(select(Proposal).where(Proposal.kind == "role_family", Proposal.status == "pending")):
+        if (p.payload or {}).get("family", "").lower() == key.lower():
+            return
+    db.add(Proposal(kind="role_family", title=f"Collect role holders for a new role: {key}",
+                    detail=f"Typed by {user.email}. Approving starts hire research on the owner's LinkedIn sign-in for this role.",
+                    payload={"family": key, "user_id": user.id}))
+    db.commit()
+
+
+def approve_role(db: Session, key: str) -> str:
+    r = db.scalar(select(PoolRequest).where(func.lower(PoolRequest.family) == key.lower()))
+    if r is None:
+        return "role no longer exists"
+    r.approved, r.status, r.created_at = True, "pending", datetime.now(timezone.utc)
+    db.commit()
+    write_requests_file(db)
+    return f"role {r.family} approved; holders will be collected"
+
+
+def reject_role(db: Session, key: str) -> str:
+    r = db.scalar(select(PoolRequest).where(func.lower(PoolRequest.family) == key.lower()))
+    if r is not None and not r.approved:
+        db.delete(r)
+        db.commit()
+    return "rejected"
+
+
+def provisional(db: Session, ev: dict, prof_view, fam: dict, user=None) -> dict:
     """Assessment from the family's open postings: what they require, your match on each, and your best postings."""
     rows = [r for r in ev["rows"] if in_family(r["posting"], fam) and r["posting"].status in ("open", "unverified")]
     n = len(rows)
     req = db.scalar(select(PoolRequest).where(func.lower(PoolRequest.family) == fam["key"].lower()))
-    queue = [x.family for x in db.scalars(select(PoolRequest).where(PoolRequest.status == "pending").order_by(PoolRequest.created_at))]
+    queue = [x.family for x in db.scalars(select(PoolRequest).where(PoolRequest.status == "pending").order_by(PoolRequest.created_at))
+             if can_see(x, user) or x.family.lower() in {f["key"].lower() for f in FAMILIES}]
     request = ({"status": req.status, "requested_at": req.created_at.isoformat() if req.created_at else "",
                 "position": queue.index(req.family) + 1 if req.family in queue else None, "queue": len(queue)} if req else None)
     if not n:

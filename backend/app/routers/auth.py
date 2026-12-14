@@ -1,7 +1,7 @@
 import time
 from collections import deque
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -24,15 +24,24 @@ def _recent(key: str) -> deque:
     return q
 
 
-def _locked(email: str) -> bool:
+def client_ip(request: Request) -> str:
+    """The caller's address. Behind the reverse proxy the last X-Forwarded-For entry is the one the proxy added."""
+    xff = request.headers.get("x-forwarded-for", "")
+    if xff:
+        return xff.split(",")[-1].strip() or "unknown"
+    return request.client.host if request.client else "unknown"
+
+
+def _locked(email: str, ip: str) -> bool:
+    """Locks are per email and per address only; one person's failures never lock anyone else out."""
     n = get_settings().login_max_failures
-    return len(_recent(email)) >= n or len(_recent("*")) >= n * 10
+    return len(_recent(email)) >= n or len(_recent("ip:" + ip)) >= n * 10
 
 
-def _fail(email: str) -> None:
+def _fail(email: str, ip: str) -> None:
     now = time.time()
     _recent(email).append(now)
-    _recent("*").append(now)
+    _recent("ip:" + ip).append(now)
 
 
 def _codes() -> set[str]:
@@ -57,13 +66,14 @@ def user_dict(u: User) -> dict:
 
 
 @router.post("/signup", response_model=TokenOut)
-def signup(body: SignupIn, db: Session = Depends(get_db)):
+def signup(body: SignupIn, request: Request, db: Session = Depends(get_db)):
     email = body.email.lower()
+    ip = client_ip(request)
     if not signup_open(db):
         raise HTTPException(403, "Sign-up is closed. Ask the administrator for an account.")
     if invite_required(db) and body.invite_code.strip() not in _codes():
-        _fail("signup:" + email)
-        if _locked("signup:" + email):
+        _fail("signup:" + email, ip)
+        if _locked("signup:" + email, ip):
             raise HTTPException(429, "Too many attempts. Try again in 15 minutes.")
         raise HTTPException(403, "Invalid invite code")
     if db.scalar(select(User).where(func.lower(User.email) == email)):
@@ -83,13 +93,14 @@ def signup(body: SignupIn, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenOut)
-def login(body: LoginIn, db: Session = Depends(get_db)):
+def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     email = body.email.lower()
-    if _locked(email):
+    ip = client_ip(request)
+    if _locked(email, ip):
         raise HTTPException(429, "Too many failed sign-in attempts. Try again in 15 minutes.")
     user = db.scalar(select(User).where(func.lower(User.email) == email))
     if not user or not verify_password(body.password, user.password_hash):
-        _fail(email)
+        _fail(email, ip)
         raise HTTPException(401, "Incorrect email or password")
     _recent(email).clear()
     return {"token": create_token(user.id), "user": user_dict(user)}
@@ -105,10 +116,37 @@ def delete_account(user: User = Depends(current_user), db: Session = Depends(get
     """Deletes your account and everything stored for it (profile, CV, LinkedIn import, scores, questions)."""
     if user.is_admin and db.scalar(select(func.count(User.id)).where(User.is_admin.is_(True))) <= 1:
         raise HTTPException(409, "The only administrator account cannot be deleted here.")
-    from ..models import PoolRequest
+    from ..models import PoolRequest, Proposal, UserAction
+    from ..v2.families import FAMILIES
 
-    for r in db.scalars(select(PoolRequest).where(PoolRequest.user_id == user.id)):
-        r.user_id = None
+    built_in = {f["key"].lower() for f in FAMILIES}
+    for r in list(db.scalars(select(PoolRequest))):
+        shared = [i for i in (r.shared_with or []) if i != user.id]
+        if r.user_id == user.id:
+            if r.family.lower() in built_in:
+                r.user_id = None  # a built-in group stays; only the link to the person goes
+            elif shared:  # someone else typed the same role: it stays for them
+                r.user_id, r.shared_with = shared[0], shared[1:]
+            else:
+                db.delete(r)  # a custom role only this person created
+        elif user.id in (r.shared_with or []):
+            r.shared_with = shared
+    db.flush()
+    for p in list(db.scalars(select(Proposal).where(Proposal.kind == "role_family", Proposal.status == "pending"))):
+        fam = (p.payload or {}).get("family", "")
+        req = db.scalar(select(PoolRequest).where(func.lower(PoolRequest.family) == fam.lower()))
+        if req is None:
+            db.delete(p)  # the role went with its only creator
+        elif (p.payload or {}).get("user_id") == user.id:
+            p.payload = {**p.payload, "user_id": req.user_id}
+    for a in list(db.scalars(select(UserAction).where(UserAction.user_id == user.id))):
+        db.delete(a)
     db.delete(user)
     db.commit()
+    # The request files the research task reads must not keep this person's link or role.
+    from ..agents.inbox import write_profile_requests
+    from ..v2.families import write_requests_file
+
+    write_profile_requests(db)
+    write_requests_file(db)
     return {"deleted": True}

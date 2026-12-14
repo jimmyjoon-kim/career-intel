@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import quota
 from ..agents import ask_agent
 from ..db import get_db
 from ..llm import llm_available
@@ -18,6 +19,7 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
     question = body.question.strip()
     result, note = {}, ""
     if llm_available():
+        quota.charge(db, user, "ask")  # paid: up to 8 model turns; 429 past the daily allowance (admin exempt)
         try:
             result = ask_agent.answer(db, user, question)
         except Exception as err:  # noqa: BLE001 — fall back to the cited-sources answer

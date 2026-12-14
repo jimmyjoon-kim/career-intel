@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
+from ..quota import own_month_spend
 from ..llm import BudgetExceeded, complete, model_for, month_spend
 from ..models import Brief, Posting, Proposal, User
 from . import checker, snapshots
@@ -45,8 +46,11 @@ def facts(db: Session, user: User, ev: dict, snap, steps: dict) -> dict:
         "new_postings_7d": db.scalar(select(func.count(Posting.id)).where(Posting.first_seen >= week_ago)),
         "sourcing": steps.get("sourcing"), "web_sourcing": steps.get("web_sourcing"),
         "largest_gaps_vs_median_holder": gaps,
-        "pending_decisions": [p.title for p in db.scalars(select(Proposal).where(Proposal.status == "pending"))],
-        "api_spend_month_usd": round(month_spend(db), 2), "api_cap_usd": s.monthly_cap_usd,
+        # The owner's brief lists every pending decision; anyone else's lists only the ones they caused.
+        "pending_decisions": [p.title for p in db.scalars(select(Proposal).where(Proposal.status == "pending"))
+                              if user.is_admin or (p.kind == "role_family" and (p.payload or {}).get("user_id") == user.id)],
+        "api_spend_month_usd": round(month_spend(db) if user.is_admin else own_month_spend(db, user.id), 2),
+        "api_cap_usd": s.monthly_cap_usd,
     }
 
 

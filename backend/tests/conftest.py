@@ -6,6 +6,7 @@ import pytest
 os.environ["ANTHROPIC_API_KEY"] = ""
 os.environ["VOYAGE_API_KEY"] = ""
 os.environ["ALLOW_SIGNUP"] = "true"
+os.environ["JWT_SECRET"] = "test-only-secret-not-for-production-0123456789"
 os.environ["LOGIN_MAX_FAILURES"] = "50"
 os.environ.setdefault("DATABASE_URL", os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://career:career@localhost:5432/career_test"))
