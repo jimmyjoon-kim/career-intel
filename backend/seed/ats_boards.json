@@ -2,51 +2,1339 @@
  {
   "ats": "greenhouse",
   "slug": "anthropic",
-  "company": "Anthropic"
+  "company": "Anthropic",
+  "verified": false
  },
  {
   "ats": "greenhouse",
   "slug": "applovin",
-  "company": "AppLovin"
+  "company": "AppLovin",
+  "verified": false
  },
  {
   "ats": "greenhouse",
   "slug": "doordashusa",
-  "company": "DoorDash"
+  "company": "DoorDash",
+  "verified": false
  },
  {
   "ats": "greenhouse",
   "slug": "duolingo",
-  "company": "Duolingo"
+  "company": "Duolingo",
+  "verified": false
  },
  {
   "ats": "greenhouse",
   "slug": "liftoff",
-  "company": "Liftoff"
+  "company": "Liftoff",
+  "verified": false
  },
  {
   "ats": "greenhouse",
   "slug": "moloco",
-  "company": "Moloco"
+  "company": "Moloco",
+  "verified": false
  },
  {
   "ats": "greenhouse",
   "slug": "pinterest",
-  "company": "Pinterest"
+  "company": "Pinterest",
+  "verified": false
  },
  {
   "ats": "greenhouse",
   "slug": "reddit",
-  "company": "Reddit"
+  "company": "Reddit",
+  "verified": false
  },
  {
   "ats": "greenhouse",
   "slug": "roblox",
-  "company": "Roblox"
+  "company": "Roblox",
+  "verified": false
  },
  {
   "ats": "ashby",
   "slug": "openai",
-  "company": "OpenAI"
+  "company": "OpenAI",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "thetradedesk",
+  "company": "The Trade Desk",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "magnite",
+  "company": "Magnite",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "pubmatic",
+  "company": "PubMatic",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "digitalturbine",
+  "company": "Digital Turbine",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "appsflyer",
+  "company": "AppsFlyer",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "adjust",
+  "company": "Adjust",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "singular",
+  "company": "Singular",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "branch",
+  "company": "Branch",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "liveramp",
+  "company": "LiveRamp",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "integralads",
+  "company": "Integral Ad Science",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "doubleverify",
+  "company": "DoubleVerify",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "zetaglobal",
+  "company": "Zeta Global",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "taboola",
+  "company": "Taboola",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "outbrain",
+  "company": "Outbrain",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "indexexchange",
+  "company": "Index Exchange",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "openx",
+  "company": "OpenX",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "triplelift",
+  "company": "TripleLift",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "vizio",
+  "company": "Vizio",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "roku",
+  "company": "Roku",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "sambatv",
+  "company": "Samba TV",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "mediaocean",
+  "company": "Mediaocean",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "klaviyo",
+  "company": "Klaviyo",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "mntn",
+  "company": "MNTN",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "viant",
+  "company": "Viant",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "quantcast",
+  "company": "Quantcast",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "permutive",
+  "company": "Permutive",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "inmobi",
+  "company": "InMobi",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "rokt",
+  "company": "Rokt",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "nextdoor",
+  "company": "Nextdoor",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "braze",
+  "company": "Braze",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "amplitude",
+  "company": "Amplitude",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "unity3d",
+  "company": "Unity",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "criteo",
+  "company": "Criteo",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "similarweb",
+  "company": "Similarweb",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "sensortower",
+  "company": "Sensor Tower",
+  "verified": false
+ },
+ {
+  "ats": "smartrecruiters",
+  "slug": "Adform",
+  "company": "Adform",
+  "verified": false
+ },
+ {
+  "ats": "smartrecruiters",
+  "slug": "Teads",
+  "company": "Teads",
+  "verified": false
+ },
+ {
+  "ats": "smartrecruiters",
+  "slug": "PublicisGroupe",
+  "company": "Publicis Groupe",
+  "verified": false
+ },
+ {
+  "ats": "lever",
+  "slug": "mobilityware",
+  "company": "MobilityWare",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "playstudios",
+  "company": "PLAYSTUDIOS",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "scopely",
+  "company": "Scopely",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "niantic",
+  "company": "Niantic",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "epicgames",
+  "company": "Epic Games",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "riotgames",
+  "company": "Riot Games",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "discord",
+  "company": "Discord",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "playtika",
+  "company": "Playtika",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "spotify",
+  "company": "Spotify",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "bumble",
+  "company": "Bumble",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "grindr",
+  "company": "Grindr",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "calm",
+  "company": "Calm",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "headspace",
+  "company": "Headspace",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "strava",
+  "company": "Strava",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "life360",
+  "company": "Life360",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "robinhood",
+  "company": "Robinhood",
+  "verified": false
+ },
+ {
+  "ats": "lever",
+  "slug": "palantir",
+  "company": "Palantir",
+  "verified": false
+ },
+ {
+  "ats": "workable",
+  "slug": "huggingface",
+  "company": "Hugging Face",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "xai",
+  "company": "xAI",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "scaleai",
+  "company": "Scale AI",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "databricks",
+  "company": "Databricks",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "waymo",
+  "company": "Waymo",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "stabilityai",
+  "company": "Stability AI",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "character",
+  "company": "Character.AI",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "glean",
+  "company": "Glean",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "groq",
+  "company": "Groq",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "cerebrassystems",
+  "company": "Cerebras",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "weightsandbiases",
+  "company": "Weights & Biases",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "vercel",
+  "company": "Vercel",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "cohere",
+  "company": "Cohere",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "gong",
+  "company": "Gong",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "samsara",
+  "company": "Samsara",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "perplexity-ai",
+  "company": "Perplexity",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "anysphere",
+  "company": "Cursor / Anysphere",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "runway",
+  "company": "Runway",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "elevenlabs",
+  "company": "ElevenLabs",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "harvey",
+  "company": "Harvey",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "sierra",
+  "company": "Sierra",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "decagon",
+  "company": "Decagon",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "supabase",
+  "company": "Supabase",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "replit",
+  "company": "Replit",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "retool",
+  "company": "Retool",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "together-ai",
+  "company": "Together AI",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "mercor",
+  "company": "Mercor",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "lambda",
+  "company": "Lambda",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "modal",
+  "company": "Modal",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "writer",
+  "company": "Writer",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "lumalabs",
+  "company": "Luma AI",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "claylabs",
+  "company": "Clay",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "fireworks-ai",
+  "company": "Fireworks AI",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "notion",
+  "company": "Notion",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "ramp",
+  "company": "Ramp",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "linear",
+  "company": "Linear",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "deel",
+  "company": "Deel",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "rippling",
+  "company": "Rippling",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "zapier",
+  "company": "Zapier",
+  "verified": false
+ },
+ {
+  "ats": "ashby",
+  "slug": "higgsfield",
+  "company": "Higgsfield AI",
+  "verified": false
+ },
+ {
+  "ats": "lever",
+  "slug": "mistral",
+  "company": "Mistral AI",
+  "verified": false
+ },
+ {
+  "ats": "lever",
+  "slug": "plaid",
+  "company": "Plaid",
+  "verified": false
+ },
+ {
+  "ats": "lever",
+  "slug": "kraken",
+  "company": "Kraken",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "airbnb",
+  "company": "Airbnb",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "instacart",
+  "company": "Instacart",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "lyft",
+  "company": "Lyft",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "uber",
+  "company": "Uber",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "etsy",
+  "company": "Etsy",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "ebay",
+  "company": "eBay",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "thumbtack",
+  "company": "Thumbtack",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "yelp",
+  "company": "Yelp",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "zillow",
+  "company": "Zillow",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "opendoor",
+  "company": "Opendoor",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "redfin",
+  "company": "Redfin",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "squarespace",
+  "company": "Squarespace",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "wayfair",
+  "company": "Wayfair",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "chewy",
+  "company": "Chewy",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "carvana",
+  "company": "Carvana",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "peloton",
+  "company": "Peloton",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "toasttab",
+  "company": "Toast",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "faire",
+  "company": "Faire",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "flexport",
+  "company": "Flexport",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "canva",
+  "company": "Canva",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "fanduel",
+  "company": "FanDuel",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "draftkings",
+  "company": "DraftKings",
+  "verified": false
+ },
+ {
+  "ats": "smartrecruiters",
+  "slug": "LinkedIn3",
+  "company": "LinkedIn",
+  "verified": false
+ },
+ {
+  "ats": "smartrecruiters",
+  "slug": "Visa",
+  "company": "Visa",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "stripe",
+  "company": "Stripe",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "coinbase",
+  "company": "Coinbase",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "brex",
+  "company": "Brex",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "affirm",
+  "company": "Affirm",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "chime",
+  "company": "Chime",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "sofi",
+  "company": "SoFi",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "block",
+  "company": "Block",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "marqeta",
+  "company": "Marqeta",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "checkr",
+  "company": "Checkr",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "gusto",
+  "company": "Gusto",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "bill",
+  "company": "BILL",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "adyen",
+  "company": "Adyen",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "remitly",
+  "company": "Remitly",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "wise",
+  "company": "Wise",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "klarna",
+  "company": "Klarna",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "upstart",
+  "company": "Upstart",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "navan",
+  "company": "Navan",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "carta",
+  "company": "Carta",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "circle",
+  "company": "Circle",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "paypal|wd1|jobs",
+  "company": "PayPal",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "mastercard|wd1|CorporateCareers",
+  "company": "Mastercard",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "nasdaq|wd1|Nasdaq",
+  "company": "Nasdaq",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "twilio",
+  "company": "Twilio",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "datadog",
+  "company": "Datadog",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "cloudflare",
+  "company": "Cloudflare",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "mongodb",
+  "company": "MongoDB",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "elastic",
+  "company": "Elastic",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "gitlab",
+  "company": "GitLab",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "okta",
+  "company": "Okta",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "asana",
+  "company": "Asana",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "dropbox",
+  "company": "Dropbox",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "figma",
+  "company": "Figma",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "fivetran",
+  "company": "Fivetran",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "hubspot",
+  "company": "HubSpot",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "zendesk",
+  "company": "Zendesk",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "docusign",
+  "company": "DocuSign",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "zscaler",
+  "company": "Zscaler",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "crowdstrike",
+  "company": "CrowdStrike",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "dbtlabs",
+  "company": "dbt Labs",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "salesforce|wd12|External_Career_Site",
+  "company": "Salesforce",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "adobe|wd5|external_experienced",
+  "company": "Adobe",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "workday|wd5|Workday",
+  "company": "Workday",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "snowflake|wd1|Snowflake",
+  "company": "Snowflake",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "zoom|wd5|Zoom",
+  "company": "Zoom",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "autodesk|wd1|Ext",
+  "company": "Autodesk",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "intuit|wd1|Intuit",
+  "company": "Intuit",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "servicenow|wd1|ServiceNow",
+  "company": "ServiceNow",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "vmware|wd1|VMware",
+  "company": "VMware",
+  "verified": false
+ },
+ {
+  "ats": "smartrecruiters",
+  "slug": "Experian",
+  "company": "Experian",
+  "verified": false
+ },
+ {
+  "ats": "smartrecruiters",
+  "slug": "Equinix",
+  "company": "Equinix",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "nvidia|wd5|NVIDIAExternalCareerSite",
+  "company": "NVIDIA",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "amd|wd1|AMD",
+  "company": "AMD",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "intel|wd1|External",
+  "company": "Intel",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "qualcomm|wd5|External",
+  "company": "Qualcomm",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "broadcom|wd1|External_Career",
+  "company": "Broadcom",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "micron|wd1|External",
+  "company": "Micron",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "marvell|wd1|MarvellCareers",
+  "company": "Marvell",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "lamresearch|wd1|LamCareers",
+  "company": "Lam Research",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "amat|wd1|External",
+  "company": "Applied Materials",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "kla|wd1|Search",
+  "company": "KLA",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "dell|wd1|External",
+  "company": "Dell",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "hp|wd5|ExternalCareerSite",
+  "company": "HP",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "netapp|wd1|NetApp_Careers",
+  "company": "NetApp",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "arista",
+  "company": "Arista Networks",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "comcast|wd5|Comcast_Careers",
+  "company": "Comcast",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "nbcuniversal|wd5|NBCUniversal",
+  "company": "NBCUniversal",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "disney|wd5|disneycareer",
+  "company": "Disney",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "warnerbros|wd5|global",
+  "company": "Warner Bros. Discovery",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "paramount|wd1|Paramount",
+  "company": "Paramount",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "fox|wd1|Fox",
+  "company": "Fox Corporation",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "walmart|wd5|WalmartExternal",
+  "company": "Walmart",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "target|wd5|targetcareers",
+  "company": "Target",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "ea|wd1|EA",
+  "company": "Electronic Arts",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "take2games|wd5|External",
+  "company": "Take-Two Interactive",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "expedia|wd108|search",
+  "company": "Expedia Group",
+  "verified": false
+ },
+ {
+  "ats": "workday",
+  "slug": "bookingholdings|wd5|Booking",
+  "company": "Booking Holdings",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "sharethrough",
+  "company": "Sharethrough",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "yieldmo",
+  "company": "Yieldmo",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "innovid",
+  "company": "Innovid",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "kargo",
+  "company": "Kargo",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "tapjoy",
+  "company": "Tapjoy",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "aarki",
+  "company": "Aarki",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "pacvue",
+  "company": "Pacvue",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "tatari",
+  "company": "Tatari",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "tvscientific",
+  "company": "tvScientific",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "verve",
+  "company": "Verve Group",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "ispot",
+  "company": "iSpot.tv",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "attentive",
+  "company": "Attentive",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "mparticle",
+  "company": "mParticle",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "newsbreak",
+  "company": "NewsBreak",
+  "verified": false
+ },
+ {
+  "ats": "greenhouse",
+  "slug": "stackadapt",
+  "company": "StackAdapt",
+  "verified": false
  }
 ]

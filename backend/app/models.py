@@ -274,17 +274,21 @@ class ScoreSnapshot(Base):
 
 
 class Board(Base):
-    """An employer job board read directly (Greenhouse, Lever or Ashby)."""
+    """An employer job board read directly (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Workday, Recruitee)."""
 
     __tablename__ = "boards"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    ats: Mapped[str] = mapped_column(String(20))  # greenhouse | lever | ashby
+    ats: Mapped[str] = mapped_column(String(20))  # greenhouse | lever | ashby | smartrecruiters | workable | workday | recruitee
     slug: Mapped[str] = mapped_column(String(120))
     company: Mapped[str] = mapped_column(String(200), default="")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     last_status: Mapped[str] = mapped_column(String(200), default="")
     last_checked: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Set by scripts/verify_boards.py: true once the board answered; false = not confirmed yet (it is still tried).
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Soft delete: a removed board is never re-added from the seed file or from posting URLs, and is never read.
+    removed: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class EvidenceSuggestion(Base):

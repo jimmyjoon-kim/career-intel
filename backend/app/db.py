@@ -51,7 +51,9 @@ def init_db() -> None:
                     "ALTER TABLE postings ADD COLUMN IF NOT EXISTS content_hash VARCHAR(64) DEFAULT ''",
                     "ALTER TABLE postings ADD COLUMN IF NOT EXISTS source VARCHAR(40) DEFAULT 'csv'",
                     "ALTER TABLE postings ADD COLUMN IF NOT EXISTS read_check JSON DEFAULT '{}'::json",
-                    "ALTER TABLE chunks ADD COLUMN IF NOT EXISTS content_hash VARCHAR(64) DEFAULT ''"):
+                    "ALTER TABLE chunks ADD COLUMN IF NOT EXISTS content_hash VARCHAR(64) DEFAULT ''",
+                    "ALTER TABLE boards ADD COLUMN IF NOT EXISTS verified BOOLEAN DEFAULT FALSE",
+                    "ALTER TABLE boards ADD COLUMN IF NOT EXISTS removed BOOLEAN DEFAULT FALSE"):
             conn.execute(text(ddl))
 
 
