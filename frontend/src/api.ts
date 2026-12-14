@@ -101,11 +101,16 @@ export type Profile = {
   linkedin_chars: number;
   target_roles: string[]; target_industries: string[]; target_companies: string[];
   work_auth: Record<string, "authorized" | "needs_sponsorship">; exclude_country_scope: boolean; relocating: boolean; onboarded: boolean;
+  peer_use_consent?: boolean;
 };
 
 export type Source = { n: number; title: string; type: string; url: string; similarity: number; excerpt: string };
 export type AgentStep = { tool: string; input: Record<string, unknown> };
-export type Answer = { id?: number; question?: string; answer: string; sources: Source[]; mode: string; created_at?: string; steps?: AgentStep[]; model?: string };
+export type ProposedAction = {
+  type: "search_new_postings"; add_locations: string[]; locations_now: string[]; needs_confirmation: boolean;
+  endpoint: string; body: { add_locations: string[] };
+};
+export type Answer = { id?: number; proposed_actions?: ProposedAction[]; question?: string; answer: string; sources: Source[]; mode: string; created_at?: string; steps?: AgentStep[]; model?: string };
 
 const TOKEN_KEY = "ci_token";
 

@@ -132,6 +132,15 @@ export default function ProfilePage() {
       <LinkedInImport prof={prof} busy={busy} run={run} />
 
       <section className="card">
+        <h2>Peer comparisons</h2>
+        <label className="check">
+          <input type="checkbox" checked={!!prof.peer_use_consent} disabled={busy}
+            onChange={(e) => run(() => api<{ profile: Profile }>("/api/profile", { method: "PUT", json: { peer_use_consent: e.target.checked } }), "Saved.")} />{" "}
+          Allow my career history to be used, as anonymous derived values only, in peer comparisons for other users. Not used yet; off by default.
+        </label>
+      </section>
+
+      <section className="card">
         <h2>Full experience text</h2>
         <p className="muted small">
           Used for your Scorecard. On LinkedIn open Experience, then Show all; select the whole list and paste it here. CV-style text with

@@ -12,19 +12,24 @@ export function useFamily(): [string, (k: string) => void] {
   return [family, setFamily];
 }
 
-export type Fam = { key: string; label: string; custom: boolean; holders: number; waiting: number; postings: number;
+export type Fam = { key: string; label: string; custom: boolean; holders: number; waiting: number; postings: number; role_approval?: "pending" | "approved";
   state: "ready" | "awaiting_approval" | "requested" | "provisional" };
+
+const PENDING_TEXT = "Awaiting approval — peer collection starts after the admin approves.";
 
 // Pick the role you want to be assessed against; name any other role to add it.
 export function FamilyBar({ value, onChange }: { value: string; onChange: (k: string) => void }) {
   const { data, reload } = useFetch<{ families: Fam[]; ready_at: number }>("/api/scorecard/families");
   const [name, setName] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  const pending = (data?.families ?? []).filter((f) => f.role_approval === "pending");
   const add = async (e: FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 3) return;
-    const r = await api<{ family: string; note: string }>("/api/scorecard/families", { method: "POST", json: { name } });
-    setNote(r.note); setName(""); reload(); onChange(r.family);
+    try {
+      const r = await api<{ family: string; note: string; approval?: "pending" | "approved" }>("/api/scorecard/families", { method: "POST", json: { name } });
+      setNote(r.approval === "pending" ? `${r.note} ${PENDING_TEXT}` : r.note); setName(""); reload(); onChange(r.family);
+    } catch (e) { setNote((e as Error).message); }
   };
   return (
     <section className="tile" style={{ padding: "10px 14px" }}>
@@ -34,7 +39,7 @@ export function FamilyBar({ value, onChange }: { value: string; onChange: (k: st
           <button key={f.key} className={`chip-btn ${value === f.key ? "on" : ""}`} onClick={() => onChange(f.key)}
             style={value === f.key ? { borderColor: "var(--accent)", color: "var(--accent)" } : undefined}
             title={`${f.holders} role holders · ${f.postings} open postings`}>
-            {f.label} <span className="small muted">· {f.state === "ready" ? `${f.holders} peers` : f.state === "awaiting_approval" ? `${f.waiting} peers to approve` : f.state === "requested" ? "collecting peers automatically" : "postings only"}</span>
+            {f.label}{f.role_approval === "pending" && <span className="chip-d warn" style={{ marginLeft: 6 }}>Awaiting approval</span>}{" "}<span className="small muted">· {f.state === "ready" ? `${f.holders} peers` : f.state === "awaiting_approval" ? `${f.waiting} peers to approve` : f.state === "requested" ? "collecting peers automatically" : "postings only"}</span>
           </button>
         ))}
         <form onSubmit={add} style={{ display: "flex", gap: 6 }}>
@@ -42,6 +47,7 @@ export function FamilyBar({ value, onChange }: { value: string; onChange: (k: st
           <button className="btn">Add</button>
         </form>
       </div>
+      {pending.map((f) => <div key={f.key} className="small muted" style={{ marginTop: 6 }}><b>{f.label}:</b> {PENDING_TEXT}</div>)}
       {note && <div className="small" style={{ marginTop: 6 }}>{note}</div>}
     </section>
   );

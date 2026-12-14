@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, type Answer } from "../api";
+import { api, type Answer, type ProposedAction } from "../api";
 import { ErrorBox, PageHead } from "../components";
 
 const SUGGESTIONS = [
@@ -21,6 +21,33 @@ function renderAnswer(text: string) {
       {line.split(/(\[\d+\])/g).map((part, j) => /^\[\d+\]$/.test(part) ? <sup key={j} className="cite">{part}</sup> : part)}
     </p>
   ));
+}
+
+type Done = { ok: boolean; text: string };
+
+// A search the agent proposed: nothing changes until the user confirms.
+function ProposedActionLine({ a }: { a: ProposedAction }) {
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<Done | null>(null);
+  const path = a.endpoint.replace(/^POST\s+/, "");
+  const label = a.add_locations.length > 0
+    ? `Add locations: ${a.add_locations.join(", ")} and search for postings there`
+    : "Search for new postings in your current locations";
+  const confirm = async () => {
+    setBusy(true); setDone(null);
+    try {
+      const r = await api<{ note?: string; added_to_profile?: string[]; locations_now?: string[] }>(path, { method: "POST", json: a.body });
+      const added = r.added_to_profile?.length ? `Added: ${r.added_to_profile.join(", ")}. ` : "";
+      setDone({ ok: true, text: `${added}${r.note ?? "Search started."}` });
+    } catch (e) { setDone({ ok: false, text: (e as Error).message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="prop">
+      <div className="small">{label}</div>
+      <button className="btn primary" disabled={busy || done?.ok === true} onClick={confirm}>{busy ? "Working…" : "Confirm"}</button>
+      {done && <div className={done.ok ? "small good" : "error"} style={{ marginTop: 6 }}>{done.text}</div>}
+    </div>
+  );
 }
 
 export default function Ask() {
@@ -67,6 +94,7 @@ export default function Ask() {
                 </div>
               )}
               {renderAnswer(a.answer)}
+              {(a.proposed_actions ?? []).filter((p) => p.needs_confirmation).map((p, k) => <ProposedActionLine key={k} a={p} />)}
               {a.sources.length > 0 && (
                 <details className="sources">
                   <summary className="small">{a.sources.length} sources</summary>

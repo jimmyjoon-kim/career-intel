@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, upload, type Profile } from "./api";
+import { api, upload, ApiError, type Profile } from "./api";
 
 type R = { profile?: Profile; note?: string } | Profile;
 
@@ -7,7 +7,14 @@ type R = { profile?: Profile; note?: string } | Profile;
 export default function LinkedInImport({ prof, busy, run }: { prof: Profile; busy: boolean; run: (fn: () => Promise<R>, ok: string) => void }) {
   const [url, setUrl] = useState(prof.linkedin_url);
   useEffect(() => setUrl(prof.linkedin_url), [prof.linkedin_url]);
+  const [linkErr, setLinkErr] = useState<string | null>(null);
   const imp = prof.linkedin_import || {};
+  // A 403 means the link import is not available for this account: show the server's message here, next to the PDF upload.
+  const pull = async () => {
+    setLinkErr(null);
+    try { const r = await api<R>("/api/profile/linkedin", { method: "POST", json: { url } }); run(() => Promise.resolve(r), ""); }
+    catch (e) { if (e instanceof ApiError && e.status === 403) setLinkErr(e.message); else run(() => Promise.reject(e), ""); }
+  };
   return (
     <section className="card">
       <h2>LinkedIn profile</h2>
@@ -15,10 +22,11 @@ export default function LinkedInImport({ prof, busy, run }: { prof: Profile; bus
       <div className="form" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-end" }}>
         <input style={{ flex: 1, minWidth: 260 }} value={url} placeholder="https://www.linkedin.com/in/your-name" onChange={(e) => setUrl(e.target.value)} />
         <button className="btn primary" disabled={busy || url.trim().length < 20}
-          onClick={() => run(() => api<R>("/api/profile/linkedin", { method: "POST", json: { url } }), "")}>Pull from LinkedIn</button>
+          onClick={pull}>Pull from LinkedIn</button>
       </div>
+      {linkErr && <div className="error" role="alert" style={{ marginTop: 6 }}>{linkErr}</div>}
       <p className="muted small" style={{ marginBottom: 4 }}>
-        Faster: on your LinkedIn profile choose More → Save to PDF, then upload it here.{" "}
+        {linkErr ? "Upload your LinkedIn PDF export here:" : "Faster: on your LinkedIn profile choose More → Save to PDF, then upload it here."}{" "}
         <input type="file" accept=".pdf" disabled={busy}
           onChange={(e) => { const f = e.target.files?.[0]; if (f) run(() => upload<R>("/api/profile/linkedin/pdf", f), ""); }} />
       </p>
