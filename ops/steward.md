@@ -36,7 +36,7 @@ explanation. Council reviewers get the diff and the invariants, not the descript
 ## Cadence
 - Daily (in-app, no model): `backend/app/agents/health.py` writes one row per invariant; a failed severity-1 check
   raises an alert that closes itself when the check passes. Read: `GET /api/health/status` (numbers only).
-- Weekly audit (mid-tier model): read 7 days of health status, `git log` since the last audit, CI, `docs/research/`;
+- Weekly audit (mid-tier model): read `ops/health/latest.json` in the repo FIRST (overall color, each check with value / expected / failed_runs / severity, live commit, counts; written after every health run and published by `scripts/publish_health.sh`). A file whose `generated_at` is older than 48 hours, or missing, means "app health unknown": say so, do not guess. The audit cannot reach the Mac, so do not fetch `/api/health/status`. Then read 7 days of health status, `git log` since the last audit, CI, `docs/research/`;
   write `ops/audits/<date>.md`; re-rank the backlog; send the owner at most 5 lines: status color, counts behind it,
   what changed, top 3 backlog items, approvals waiting.
 - Council (3 independent reviewers + top-tier synthesis) only when one fires: model version change; a severity-1

@@ -23,9 +23,76 @@ def _now():
     return datetime.now(timezone.utc)
 
 
+COMMIT_FILE = "live_commit.txt"  # written by scripts/update.sh and scripts/deploy.sh into the inbox directory
+COUNCIL_TRIGGERS = (150, 250, 400)  # holders read at hire, in total (ops/steward.md)
+
+
 def version() -> str:
+    """Live commit: image file, then the GIT_COMMIT variable, then the file the update scripts write to the inbox."""
     f = Path("/app/VERSION")
-    return (f.read_text().strip()[:12] if f.exists() else os.environ.get("GIT_COMMIT", "")[:12]) or "unknown"
+    if f.exists() and f.read_text().strip():
+        return f.read_text().strip()[:12]
+    env = os.environ.get("GIT_COMMIT", "").strip()
+    if env:
+        return env[:12]
+    try:
+        cf = Path(get_settings().inbox_dir) / COMMIT_FILE
+        if cf.exists():
+            return cf.read_text().strip()[:12] or "unknown"
+    except OSError:
+        pass
+    return "unknown"
+
+
+def _dir_setting(env: str, default: str) -> Path:
+    return Path(os.environ.get(env) or default)
+
+
+def _parse_iso(text: str):
+    try:
+        d = datetime.fromisoformat(text.strip().replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def holders_at_hire(db: Session) -> dict:
+    """Holders read at hire (full field set) per role and in total; numbers only."""
+    from ..v2 import families
+
+    by_role = {f["key"]: families.holders_full(db, f["key"]) for f in families.all_families(db)}
+    total = sum(by_role.values())
+    nxt = next((t for t in COUNCIL_TRIGGERS if total < t), None)
+    return {"by_role": by_role, "total": total, "next_council_trigger": nxt}
+
+
+def collector_heartbeat(now, path: Path, hours: int = 26):
+    """(ok, value, detail) from inbox/research_lock.txt: 'running <ISO>' or 'done <ISO>'."""
+    if not path.exists():
+        return False, "no lock file", "the collector has never written inbox/research_lock.txt"
+    parts = (path.read_text().strip().splitlines() or [""])[-1].split(None, 1)
+    when = _parse_iso(parts[1]) if len(parts) == 2 else None
+    if when is None or parts[0] not in ("running", "done"):
+        return False, "unreadable", "expected 'running <ISO time>' or 'done <ISO time>'"
+    age = (now - when).total_seconds() / 3600
+    if parts[0] == "done":
+        return age <= hours, f"done {age:.0f}h ago", ""
+    return age <= hours, f"running since {age:.0f}h ago", "last state is running; no later done"
+
+
+def newest_age(files, now, pattern_date=False):
+    """Hours since the newest file (by its date name when pattern_date, else by mtime); None when no files."""
+    best = None
+    for f in files:
+        if pattern_date:
+            try:
+                t = datetime.fromisoformat(f.stem[:10]).replace(tzinfo=timezone.utc)
+            except ValueError:
+                continue
+        else:
+            t = datetime.fromtimestamp(f.stat().st_mtime, timezone.utc)
+        best = t if best is None or t > best else best
+    return None if best is None else (now - best).total_seconds() / 3600
 
 
 def checks(db: Session) -> list[dict]:
@@ -136,11 +203,43 @@ def checks(db: Session) -> list[dict]:
         elif served.startswith(top) and not registry.spec(u.agent).get("top_tier_triggers"):
             wrong.append(f"{u.agent}: top-tier model used without a trigger")
     add("model_matches_registry", not wrong, 1, len(wrong), "0 calls on a model other than the one assigned", "; ".join(sorted(set(wrong))[:6]))
-    # 12c. the Mac dispatcher is alive (it starts agent sessions on their assigned model)
-    hb = Path(s.inbox_dir) / "jobs" / "heartbeat.json"
-    if hb.exists():
-        age = (now.timestamp() - hb.stat().st_mtime) / 60
-        add("dispatcher_heartbeat", age <= 30, 2, f"{age:.0f} min ago", "<= 30 min")
+    # 12c. the Mac dispatcher is alive (it starts agent sessions on their assigned model). Not installed and nothing
+    #      ever queued is information; it fails only when jobs are pending and the heartbeat is stale or missing.
+    jobs_dir = Path(s.inbox_dir) / "jobs"
+    hb = jobs_dir / "heartbeat.json"
+    queued = [f for f in jobs_dir.rglob("*") if f.is_file() and f.name != "heartbeat.json"] if jobs_dir.exists() else []
+    pend = [f for f in (jobs_dir / "pending").glob("*.json")] if (jobs_dir / "pending").exists() else []
+    hb_age = (now.timestamp() - hb.stat().st_mtime) / 60 if hb.exists() else None
+    if hb_age is None and not queued:
+        add("dispatcher_heartbeat", True, 3, "not installed", "information: fails only when jobs are pending and the heartbeat is stale")
+    elif hb_age is not None and hb_age <= 30:
+        add("dispatcher_heartbeat", True, 2, f"{hb_age:.0f} min ago", "<= 30 min while jobs are pending")
+    else:
+        val = f"{hb_age:.0f} min ago" if hb_age is not None else "no heartbeat"
+        add("dispatcher_heartbeat", not pend, 2, f"{val}, {len(pend)} jobs pending", "<= 30 min while jobs are pending")
+    # 12d. scheduled-task heartbeats: the collector (daily), the weekly audit, the nightly backup
+    ok, val, det = collector_heartbeat(now, Path(s.inbox_dir) / "research_lock.txt")
+    if not s.peer_collection and not ok:
+        ok, det = True, "PEER_COLLECTION=false; " + det
+    add("collector_heartbeat", ok, 2, val, "last 'done' within 26h", det)
+    adir = _dir_setting("AUDITS_DIR", str(Path(__file__).resolve().parents[3] / "ops" / "audits") if len(Path(__file__).resolve().parents) > 3 else "/nonexistent")
+    if adir.is_dir():
+        age = newest_age(adir.glob("*.md"), now, pattern_date=True)
+        add("weekly_audit_heartbeat", age is not None and age <= 8 * 24, 2, f"{age / 24:.0f} days ago" if age is not None else "no audit file",
+            "newest ops/audits file <= 8 days old")
+    else:
+        add("weekly_audit_heartbeat", True, 3, "not visible", "information: repo directory not mounted here")
+    bdir = _dir_setting("BACKUPS_DIR", "/data/backups")
+    if bdir.is_dir():
+        age = newest_age(bdir.glob("*.sql.gz"), now)
+        add("backup_age", age is not None and age <= 48, 2, f"{age:.0f}h ago" if age is not None else "no backup file", "newest backup <= 48h old")
+    else:
+        add("backup_age", True, 3, "not visible", "information: backups directory not mounted here")
+    # 12e. holders read at hire per role and in total (council triggers 150 / 250 / 400)
+    hh = holders_at_hire(db)
+    add("holders_at_hire", True, 3, f"{hh['total']} total; " + ", ".join(f"{k} {v}" for k, v in sorted(hh["by_role"].items())),
+        "information: council triggers at 150 / 250 / 400 in total",
+        f"next trigger: {hh['next_council_trigger'] or 'all passed'}")
     # 13. recorded outcomes (information: validation needs them)
     from ..models import Outcome
 
@@ -162,6 +261,10 @@ def run(db: Session, run_id: int | None) -> dict:
         elif r["ok"] and a is not None:  # passes again: the alert closes itself
             a.status, a.decided_at, a.detail = "approved", _now(), a.detail + " Resolved: the check passes again."
     db.commit()
+    try:
+        write_latest(db)
+    except Exception:  # noqa: BLE001 — the published copy must never break the run
+        pass
     failed = [r["check_id"] for r in res if not r["ok"]]
     return {"checks": len(res), "failed": failed, "sev1_failed": [r["check_id"] for r in res if not r["ok"] and r["severity"] == 1]}
 
@@ -170,13 +273,35 @@ def status(db: Session, days: int = 7) -> dict:
     """Numbers only (no personal data): the latest result of each check and how often it failed in the period."""
     since = _now() - timedelta(days=days)
     rows = list(db.scalars(select(HealthCheck).where(HealthCheck.at >= since).order_by(HealthCheck.at)))
-    latest, fails = {}, Counter()
-    for r in rows:
+    latest, fail_days = {}, {}
+    for r in rows:  # several runs on one day (deploys, manual runs) count once: failed_runs <= days
         latest[r.check_id] = r
-        fails[r.check_id] += 0 if r.ok else 1
+        if not r.ok:
+            fail_days.setdefault(r.check_id, set()).add(r.at.astimezone(timezone.utc).date())
+    fails = {k: len(v) for k, v in fail_days.items()}
     return {"version": version(), "as_of": _now().isoformat(timespec="minutes"), "days": days,
+            "counts": {"holders_at_hire": holders_at_hire(db)},
             "overall": "red" if any(not r.ok and r.severity == 1 for r in latest.values()) else
                        "amber" if any(not r.ok for r in latest.values()) else "green" if latest else "no data",
             "checks": [{"check": k, "ok": r.ok, "severity": r.severity, "value": r.value, "expected": r.threshold,
-                        "failed_runs": fails[k], "detail": r.detail[:300], "at": r.at.isoformat(timespec="minutes")}
+                        "failed_runs": fails.get(k, 0), "detail": r.detail[:300], "at": r.at.isoformat(timespec="minutes")}
                        for k, r in sorted(latest.items())]}
+
+
+def write_latest(db: Session, days: int = 7) -> Path | None:
+    """Write the published health file (numbers only) for the weekly audit, which can read the repo but not this host."""
+    import json
+
+    d = os.environ.get("HEALTH_DIR")
+    if not d or not Path(d).is_dir():
+        return None
+    st = status(db, days)
+    out = {"generated_at": _now().isoformat(timespec="seconds"), "overall": st["overall"], "live_commit": st["version"],
+           "counts": st["counts"],
+           "checks": [{"check": c["check"], "ok": c["ok"], "value": c["value"], "expected": c["expected"],
+                       "failed_runs": c["failed_runs"], "severity": c["severity"]} for c in st["checks"]]}
+    p = Path(d) / "latest.json"
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+    tmp.replace(p)
+    return p
