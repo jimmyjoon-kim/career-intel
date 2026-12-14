@@ -3,7 +3,7 @@
 # severity-1 health check fails, so a bad deploy is seen at once (run by the interactive session, checked by the steward).
 set -e
 cd "$(dirname "$0")/.."
-git pull -q
+git pull -q --rebase --autostash origin main
 export GIT_COMMIT="$(git rev-parse HEAD)"
 mkdir -p inbox backups
 docker compose up -d --build api worker web > backups/deploy.log 2>&1

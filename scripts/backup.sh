@@ -6,11 +6,15 @@ cd "$(dirname "$0")/.." || exit 1
 mkdir -p backups
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="backups/career_intel-$STAMP.sql.gz"
-if docker compose exec -T db pg_dump -U career career_intel | gzip > "$OUT.tmp" && [ -s "$OUT.tmp" ]; then
+# dump to a plain file first: a failed pg_dump must not pass as a small valid gzip
+if docker compose exec -T db pg_dump -U career career_intel > "$OUT.sql.tmp" \
+   && tail -c 200 "$OUT.sql.tmp" | grep -q "PostgreSQL database dump complete" \
+   && gzip -c "$OUT.sql.tmp" > "$OUT.tmp"; then
+  rm -f "$OUT.sql.tmp"
   mv "$OUT.tmp" "$OUT"
   echo "backup ok: $OUT"
 else
-  rm -f "$OUT.tmp"
+  rm -f "$OUT.tmp" "$OUT.sql.tmp"
   echo "backup FAILED" >&2
   exit 1
 fi

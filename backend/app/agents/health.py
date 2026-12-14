@@ -120,6 +120,8 @@ def checks(db: Session) -> list[dict]:
     fams = [f["key"] for f in families.all_families(db)]
     under = [k for k in fams if families.holders_full(db, k) < families.TARGET]
     pending = {r.family for r in db.scalars(select(PoolRequest).where(PoolRequest.status == "pending"))}
+    held = {r.family for r in db.scalars(select(PoolRequest)) if getattr(r, "approved", True) is False}
+    under = [k for k in under if k not in held]  # a role awaiting the admin's approval is not collected, by design
     if s.peer_collection:
         add("collection_requested", not [k for k in under if k not in pending], 1,
             f"{len(under)} roles under target, {len(pending)} requested", "every role under target has an open request",
@@ -222,6 +224,8 @@ def checks(db: Session) -> list[dict]:
     ok, val, det = collector_heartbeat(now, Path(s.inbox_dir) / "research_lock.txt")
     if not s.peer_collection and not ok:
         ok, det = True, "PEER_COLLECTION=false; " + det
+    elif not ok and not under:  # the collector writes the lock only when it has work; no role is under target
+        ok, det = True, "no collection due (every role at target); " + det
     add("collector_heartbeat", ok, 2, val, "last 'done' within 26h", det)
     adir = _dir_setting("AUDITS_DIR", str(Path(__file__).resolve().parents[3] / "ops" / "audits") if len(Path(__file__).resolve().parents) > 3 else "/nonexistent")
     if adir.is_dir():

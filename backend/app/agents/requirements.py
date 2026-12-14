@@ -347,12 +347,25 @@ def apply_record(p: Posting, rec: dict) -> None:
     p.requirements = {**rec, "hash": p.content_hash or "", "read_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                       "prior_tags": prior if prior is not None else (list(p.tags) if p.tags else None)}
     tags = sorted({i["tag"] for i in rec["items"] if i.get("tag")})
+    from ..scoring import fit_version
+
+    before = p.read_check or {}
+    # A posting already read by the earlier reader, with unchanged text, keeps its level, cluster, scope, years and
+    # sponsorship while fit v1 is in force: the v2 values are stored in p.requirements only, so deploying the new
+    # reader moves no screen and no fit number until FIT_VERSION=v2 is chosen after the before / after.
+    keep_v1 = fit_version() == "v1" and bool(p.role_cluster) and before.get("hash") == (p.content_hash or "")
     p.tags = tags
-    p.level_band = rec["min_level"] or p.level_band
-    p.role_cluster = check_cluster(rec["role_cluster"] or "Other", tags, p.title)
-    p.scope = rec["scope"] or p.scope
-    p.years_required = rec["years_required"]
-    p.no_sponsorship = rec["no_sponsorship"] or p.no_sponsorship
+    if not keep_v1:
+        p.level_band = rec["min_level"] or p.level_band
+        p.role_cluster = check_cluster(rec["role_cluster"] or "Other", tags, p.title)
+        p.scope = rec["scope"] or p.scope
+        p.years_required = rec["years_required"]
+        p.no_sponsorship = rec["no_sponsorship"] or p.no_sponsorship
+        kept = before.get("level")  # the level agent's assessment outranks the reader's stated minimum
+        if kept and kept.get("hash") == p.content_hash and kept.get("confidence") in ("high", "medium"):
+            p.level_band = kept.get("band") or p.level_band
+            if kept.get("scope") not in (None, "", "unknown"):
+                p.scope = kept["scope"]
     if rec["authorization"] and not p.auth_text:
         p.auth_text = " | ".join(rec["authorization"])[:2000]
     old = p.read_check or {}

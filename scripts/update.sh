@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 . scripts/_docker_path.sh
 mkdir -p inbox backups
 BEFORE="$(git rev-parse HEAD)"
-git pull -q --ff-only || { echo "update: git pull failed"; exit 1; }
+git pull -q --rebase --autostash origin main || { git rebase --abort >/dev/null 2>&1; echo "update: git pull failed"; exit 1; }
 AFTER="$(git rev-parse HEAD)"
 export GIT_COMMIT="$AFTER"
 if [ "$BEFORE" != "$AFTER" ] || ! docker compose ps -q api | grep -q .; then
