@@ -9,6 +9,7 @@ from ..extract import extract_cv
 from ..models import Profile, User
 from ..parsing import file_to_text
 from ..rag.index import safe_rebuild_user as rebuild_user
+from .. import quota
 from ..schemas import ProfileIn, RoleReviewIn, TagMatchIn
 from ..security import current_user
 from ..services import ensure_profile
@@ -35,7 +36,7 @@ def profile_dict(p: Profile) -> dict:
         "target_roles": p.target_roles or [], "target_industries": p.target_industries or [],
         "target_companies": p.target_companies or [], "work_auth": p.work_auth or {},
         "exclude_country_scope": bool(p.exclude_country_scope), "relocating": bool(p.relocating),
-        "onboarded": bool(p.onboarded),
+        "onboarded": bool(p.onboarded), "peer_use_consent": bool(p.peer_use_consent),
         "linkedin_url": p.linkedin_url or "", "linkedin_import": p.linkedin_import or {},
         "linkedin_chars": len(p.linkedin_text or ""),
         "updated_at": p.updated_at.isoformat() if p.updated_at else None,
@@ -104,8 +105,11 @@ def update_profile(body: ProfileIn, user: User = Depends(current_user), db: Sess
     if "locations" in data and sorted(data["locations"]) != sorted(old_locations):
         from ..agents.coordinator import enqueue
 
-        enqueue(db, "locations", trigger="event", user_id=user.id)
-        search_note = "Locations changed: a search for postings in your locations has started; results appear in a few minutes."
+        if quota.try_charge(db, user, "locations"):
+            enqueue(db, "locations", trigger="event", user_id=user.id)
+            search_note = "Locations changed: a search for postings in your locations has started; results appear in a few minutes."
+        else:  # the settings still save; only the paid search is skipped
+            search_note = "Locations saved. " + quota.message("locations")
     if "experience_text" in data:
         _refresh_experience(prof)
     db.commit()
@@ -115,8 +119,9 @@ def update_profile(body: ProfileIn, user: User = Depends(current_user), db: Sess
         for r in new_roles:
             try:
                 add_family(FamilyIn(name=r), user, db)
-            except HTTPException:
-                pass
+            except HTTPException as err:
+                if err.status_code == 429:
+                    search_note = ((search_note + " ") if search_note else "") + f"Role '{r}' saved in your settings; {err.detail}"
     if cv is not None and cv.strip() != (prof.cv_text or "").strip():
         return _apply_cv(db, user, prof, cv.strip())
     rebuild_user(db, user)
@@ -292,8 +297,15 @@ class LinkedInIn(BaseModel):
     url: str
 
 
+LINK_ADMIN_ONLY = ("Importing by LinkedIn link is not available for your account. Upload your LinkedIn PDF instead: on your "
+                   "LinkedIn profile choose More, then Save to PDF, and upload that file here.")
+
+
 @router.post("/linkedin")
 def linkedin_link(body: LinkedInIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    # The link is read by the research task on the owner's signed-in LinkedIn, so only the administrator may use it.
+    if not user.is_admin:
+        raise HTTPException(403, LINK_ADMIN_ONLY)
     m = LI_URL.match(body.url.strip())
     if not m:
         raise HTTPException(422, "Use your public profile link, e.g. https://www.linkedin.com/in/your-name")
@@ -382,3 +394,27 @@ def linkedin_discard(user: User = Depends(current_user), db: Session = Depends(g
     db.commit()
     write_profile_requests(db)
     return {"profile": profile_dict(prof)}
+
+
+class LocationsConfirmIn(BaseModel):
+    add_locations: list[str] = []
+
+
+@router.post("/locations/confirm")
+def confirm_locations(body: LocationsConfirmIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The user's own confirmation of a search the Ask agent proposed: adds the places to the profile (if any are given)
+    and starts the postings search. Counts against the daily location-search allowance."""
+    from ..agents.coordinator import enqueue
+
+    prof = ensure_profile(db, user)
+    add = [a.strip()[:80] for a in body.add_locations if a and a.strip()][:5]
+    have = {x.lower() for x in (prof.locations or [])}
+    added = [a for a in dict.fromkeys(add) if a.lower() not in have]
+    quota.charge(db, user, "locations")
+    if added:
+        prof.locations = list(prof.locations or []) + added
+        flag_modified(prof, "locations")
+        db.commit()
+    run = enqueue(db, "locations", trigger="manual", user_id=user.id)
+    return {"search_started": True, "run_id": run.id, "added_to_profile": added, "locations_now": prof.locations or [],
+            "note": "Search started; new postings are read and scored in a few minutes."}

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import User
+from .. import quota
 from ..security import admin_user, current_user
 from ..services import ensure_profile, evaluate
 from ..v2.gapplan import build_gap_plan
@@ -137,7 +138,7 @@ def approve_family(body: ApproveIn, user: User = Depends(admin_user), db: Sessio
 def list_families(user: User = Depends(current_user), db: Session = Depends(get_db)):
     from ..v2 import families
 
-    return {"families": families.status(db), "ready_at": families.READY_AT, "target": families.TARGET}
+    return {"families": families.status(db, user), "ready_at": families.READY_AT, "target": families.TARGET}
 
 
 @router.get("/provisional")
@@ -147,8 +148,8 @@ def provisional(family: str, user: User = Depends(current_user), db: Session = D
     from ..v2.service import user_features
 
     prof = ensure_profile(db, user)
-    fam = families.family(db, family)
-    out = families.provisional(db, evaluate(db, user), profile_view(prof, user_features(prof)), fam)
+    fam = families.family(db, family, user)
+    out = families.provisional(db, evaluate(db, user), profile_view(prof, user_features(prof)), fam, user)
     out["holders"] = families.holders(db, fam["key"])
     return out
 
@@ -165,12 +166,24 @@ def add_family(body: FamilyIn, user: User = Depends(current_user), db: Session =
     name = body.name.strip()
     if len(name) < 3:
         raise HTTPException(422, "Name the role, e.g. 'Head of Developer Relations'")
-    fam = families.family(db, name)
+    fam = families.family(db, name)  # system view: finds a role anyone has added
     key = fam["key"] if fam["key"].lower() == name.lower() else name
-    r = families.request_pool(db, key, user.id, "" if fam["key"].lower() == name.lower() else families._custom_pattern(name))
+    is_new = fam["key"].lower() != name.lower()
+    if is_new:
+        quota.charge(db, user, "role_added")  # 429 when the daily allowance is used; admin is exempt
+    # A role typed by a non-admin waits for an administrator before holders are collected on the owner's LinkedIn sign-in.
+    held = is_new and not user.is_admin
+    r = families.request_pool(db, key, user.id, families._custom_pattern(name) if is_new else "", approved=not held)
+    if held:
+        families.propose_role(db, user, r.family)
     from ..agents.coordinator import enqueue
 
-    run = enqueue(db, "role_added", trigger="role added", user_id=user.id) if fam["key"].lower() != name.lower() else None
+    run = enqueue(db, "role_added", trigger="role added", user_id=user.id) if is_new else None
+    waits = not r.approved
     return {"family": r.family, "status": r.status, "run_id": run.id if run else None,
-            "note": "Added. Postings for this role are being collected now (a few minutes); role holders are collected by "
-                    "the hourly hire-research task, and the full scorecard appears from 10 holders."}
+            "approval": "pending" if waits else "approved",
+            "note": ("Added. Postings for this role are being collected now (a few minutes). Role holders are collected after "
+                     "an administrator approves this role; until then the page shows a provisional assessment from postings."
+                     if waits else
+                     "Added. Postings for this role are being collected now (a few minutes); role holders are collected by "
+                     "the hourly hire-research task, and the full scorecard appears from 10 holders.")}

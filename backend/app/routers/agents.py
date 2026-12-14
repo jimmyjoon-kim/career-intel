@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..agents import inbox
 from ..agents.coordinator import PIPELINES, enqueue
+from .. import quota
 from ..config import get_settings
 from ..db import get_db
 from ..llm import month_spend
@@ -41,6 +42,14 @@ def _run(r: AgentRun) -> dict:
             "cost_usd": round(sum((s.get("cost_usd") or 0) for s in r.steps or []), 4)}
 
 
+def pending_for(db: Session, user: User) -> list[Proposal]:
+    """Proposals this person may see: all of them for the administrator, otherwise only the ones they caused."""
+    rows = list(db.scalars(select(Proposal).where(Proposal.status == "pending")))
+    if user.is_admin:
+        return rows
+    return [p for p in rows if p.kind == "role_family" and (p.payload or {}).get("user_id") == user.id]
+
+
 @router.get("/status")
 def status(user: User = Depends(current_user), db: Session = Depends(get_db)):
     s = get_settings()
@@ -48,7 +57,9 @@ def status(user: User = Depends(current_user), db: Session = Depends(get_db)):
     by_agent: dict = defaultdict(float)
     by_model: dict = defaultdict(float)
     calls = 0
-    for u in db.scalars(select(UsageLog).where(UsageLog.at >= start)):
+    # The owner sees all spend and every run; anyone else sees only what their own runs used.
+    usage = db.scalars(select(UsageLog).where(UsageLog.at >= start)) if user.is_admin else quota.own_usage(db, user.id, start)
+    for u in usage:
         by_agent[u.agent] += u.cost_usd
         by_model[u.model] += u.cost_usd
         calls += 1
@@ -57,12 +68,13 @@ def status(user: User = Depends(current_user), db: Session = Depends(get_db)):
     models = {"bulk": model_for("bulk"), "research": s.anthropic_model, "critical": model_for("critical"),
               "critical_fallback": s.model_critical_fallback}
     last_used = {u.agent: u.model for u in db.scalars(select(UsageLog).order_by(UsageLog.id.desc()).limit(200))}
-    runs = list(db.scalars(select(AgentRun).order_by(AgentRun.id.desc()).limit(15)))
+    run_q = select(AgentRun).order_by(AgentRun.id.desc()).limit(15)
+    runs = list(db.scalars(run_q if user.is_admin else run_q.where(AgentRun.requested_by == user.id)))
     boards = list(db.scalars(select(Board).order_by(Board.company)))
     return {
         "team": TEAM, "models": models, "critical_model_last_used": last_used.get("analyst") or last_used.get("checker"),
         "budget": {"allowance_usd": s.api_monthly_allowance_usd, "share": s.budget_share, "cap_usd": s.monthly_cap_usd,
-                   "spent_usd": round(month_spend(db), 4), "calls": calls,
+                   "spent_usd": round(month_spend(db) if user.is_admin else quota.own_month_spend(db, user.id), 4), "calls": calls,
                    "by_agent": {k: round(v, 4) for k, v in sorted(by_agent.items(), key=lambda x: -x[1])},
                    "by_model": {k: round(v, 4) for k, v in sorted(by_model.items(), key=lambda x: -x[1])}},
         "schedule": ["Daily 06:00 KST — hire-research inbox, job boards, requirement reader, level assessor, search index update",
@@ -72,7 +84,8 @@ def status(user: User = Depends(current_user), db: Session = Depends(get_db)):
         "runs": [_run(r) for r in runs],
         "boards": [{"ats": b.ats, "slug": b.slug, "company": b.company, "active": b.active, "last_status": b.last_status,
                     "last_checked": b.last_checked} for b in boards],
-        "pending": db.query(Proposal).filter(Proposal.status == "pending").count(),
+        "pending": db.query(Proposal).filter(Proposal.status == "pending").count() if user.is_admin
+        else len(pending_for(db, user)),
         "pipelines": list(PIPELINES),
     }
 
@@ -115,7 +128,13 @@ def decide(pid: int, body: Decision, user: User = Depends(admin_user), db: Sessi
         raise HTTPException(404, "No pending proposal with that id")
     if body.decision not in ("approve", "reject"):
         raise HTTPException(400, "decision must be approve or reject")
-    note = inbox.apply(db, p) if body.decision == "approve" else "rejected"
+    if p.kind == "role_family":  # a role typed by a non-admin: approving lets holder collection start for it
+        from ..v2 import families
+
+        fam = (p.payload or {}).get("family", "")
+        note = families.approve_role(db, fam) if body.decision == "approve" else families.reject_role(db, fam)
+    else:
+        note = inbox.apply(db, p) if body.decision == "approve" else "rejected"
     p.status, p.decided_at = ("approved" if body.decision == "approve" else "rejected"), datetime.now(timezone.utc)
     db.commit()
     if body.decision == "approve" and p.kind == "holders":

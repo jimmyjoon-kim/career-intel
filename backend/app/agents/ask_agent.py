@@ -19,6 +19,7 @@ from ..services import ensure_profile, evaluate
 from ..v2.model import MODEL_VERSION, public, what_if
 from ..v2.reader import LEVEL_NAMES
 from ..v2.service import scorecard
+from ..quota import own_month_spend
 from .checker import NUM, numbers_in
 
 log = logging.getLogger(__name__)
@@ -61,9 +62,10 @@ TOOLS = [
      "input_schema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}},
     {"name": "get_agent_status", "description": "The agent team: latest weekly brief and its check, recent runs, decisions waiting for approval, API spend against the cap.",
      "input_schema": {"type": "object", "properties": {}}},
-    {"name": "find_new_postings", "description": "Start a search for new postings (employer job boards plus a web search) in locations. "
-     "With add_locations, those places are added to the user's profile locations first (only when the user asked for them). "
-     "Runs in the background; results appear in a few minutes. Country Manager and single-country roles are still excluded.",
+    {"name": "find_new_postings", "description": "Propose a search for new postings (employer job boards plus a web search), "
+     "optionally with places to add to the user's locations (only when the user asked for them). This changes nothing and starts "
+     "nothing: the user sees the proposal and confirms it in the app. Say that the user must confirm it. "
+     "Country Manager and single-country roles are still excluded.",
      "input_schema": {"type": "object", "properties": {"add_locations": {"type": "array", "items": {"type": "string"}}}}},
     {"name": "get_profile_settings", "description": "The user's screen settings: minimum level, locations, remote, sponsorship need, excluded title words.",
      "input_schema": {"type": "object", "properties": {}}},
@@ -80,6 +82,7 @@ class Ctx:
         self._card = self._ev = None
         self._fam = "Partnerships"
         self.sources: list[dict] = []
+        self.proposed: list[dict] = []  # actions the user must confirm in the app; the agent never runs them
 
     def card(self, family: str | None = None):
         family = family or self._fam
@@ -165,35 +168,38 @@ def run_tool(ctx: Ctx, name: str, args: dict) -> dict:
     if name == "get_agent_status":
         db = ctx.db
         b = db.scalar(select(Brief).where(Brief.user_id == ctx.user.id).order_by(Brief.id.desc()))
-        runs = db.scalars(select(AgentRun).order_by(AgentRun.id.desc()).limit(5))
+        admin = bool(ctx.user.is_admin)
+        # The owner sees the whole team; anyone else sees only their own runs, proposals and spend.
+        rq = select(AgentRun).order_by(AgentRun.id.desc()).limit(5)
+        runs = db.scalars(rq if admin else rq.where(AgentRun.requested_by == ctx.user.id))
         s = get_settings()
+        waiting = [p.title for p in db.scalars(select(Proposal).where(Proposal.status == "pending"))
+                   if admin or (p.kind == "role_family" and (p.payload or {}).get("user_id") == ctx.user.id)]
         return {"latest_brief": {"date": str(b.created_at)[:10], "body": b.body, "checker_passed": b.check.get("passed"),
                                  "checker_issues": b.check.get("issues")} if b else None,
                 "recent_runs": [{"kind": r.kind, "status": r.status, "finished": str(r.finished_at)[:16] if r.finished_at else None,
                                  "steps": [f'{x["agent"]}:{x["status"]}' for x in (r.steps or [])]} for r in runs],
-                "waiting_for_approval": [p.title for p in db.scalars(select(Proposal).where(Proposal.status == "pending"))],
-                "api_spend_month_usd": round(month_spend(db), 2), "api_cap_usd": s.monthly_cap_usd}
+                "waiting_for_approval": waiting,
+                "api_spend_month_usd": round(month_spend(db) if admin else own_month_spend(db, ctx.user.id), 2),
+                "api_cap_usd": s.monthly_cap_usd}
     if name == "get_profile_settings":
         prof = ensure_profile(ctx.db, ctx.user)
         return {"min_level": prof.min_level, "locations": prof.locations, "remote_ok": prof.remote_ok,
                 "needs_sponsorship": prof.needs_sponsorship, "excluded_title_terms": prof.excluded_title_terms}
     if name == "find_new_postings":
-        from sqlalchemy.orm.attributes import flag_modified
-
-        from .coordinator import enqueue
-
+        # Text the agent read (postings, web pages) must not be able to change the profile or start paid searches:
+        # this returns a proposal, and the user confirms it in the app (POST /api/profile/locations/confirm).
         prof = ensure_profile(ctx.db, ctx.user)
-        add = [a.strip() for a in (args.get("add_locations") or []) if a and a.strip()][:5]
-        locs = list(prof.locations or [])
-        added = [a for a in add if a.lower() not in {x.lower() for x in locs}]
-        if added:
-            prof.locations = locs + added
-            flag_modified(prof, "locations")
-            ctx.db.commit()
-        run = enqueue(ctx.db, "locations", trigger="manual", user_id=ctx.user.id)
-        return {"search_started": True, "run_id": run.id, "status": run.status, "locations_now": prof.locations,
-                "added_to_profile": added,
-                "note": "Runs in the background (job boards + web search); new postings are read, indexed and scored in a few minutes. "
+        raw = args.get("add_locations") or []
+        add = [a.strip()[:80] for a in (raw if isinstance(raw, list) else []) if isinstance(a, str) and a.strip()][:5]
+        have = {x.lower() for x in (prof.locations or [])}
+        added = [a for a in dict.fromkeys(add) if a.lower() not in have]
+        action = {"type": "search_new_postings", "add_locations": added, "locations_now": list(prof.locations or []),
+                  "endpoint": "POST /api/profile/locations/confirm", "body": {"add_locations": added},
+                  "needs_confirmation": True}
+        ctx.proposed.append(action)
+        return {"proposed_action": action, "search_started": False, "profile_changed": False,
+                "note": "Nothing was changed or started. The user must confirm this search in the app. "
                         "Web-found postings stay 'unverified' until confirmed on the employer's board."}
     if name == "get_score_history":
         rows = ctx.db.scalars(select(ScoreSnapshot).where(ScoreSnapshot.user_id == ctx.user.id).order_by(ScoreSnapshot.id))
@@ -253,6 +259,7 @@ def answer(db: Session, user: User, question: str) -> dict:
             fixed = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text").strip()
             text = fixed or text
             steps.append({"tool": "number_check", "input": {"removed_or_corrected": stray}})
-        return {"answer": text, "sources": ctx.sources, "mode": "agent", "steps": steps, "model": model}
+        return {"answer": text, "sources": ctx.sources, "mode": "agent", "steps": steps, "model": model,
+                "proposed_actions": ctx.proposed}
     except BudgetExceeded as err:
         return {"answer": f"The monthly API cap is reached, so the agent cannot answer now. {err}", "sources": [], "mode": "error", "steps": steps}

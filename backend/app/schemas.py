@@ -36,6 +36,7 @@ class ProfileIn(BaseModel):
     exclude_country_scope: bool | None = None
     relocating: bool | None = None
     onboarded: bool | None = None
+    peer_use_consent: bool | None = None
 
 
 class TagMatchIn(BaseModel):

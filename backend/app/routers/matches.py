@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from .. import quota
 from ..db import get_db
 from ..matches import build, web_search
 from ..models import User
@@ -32,6 +33,7 @@ def get_matches(user: User = Depends(current_user), db: Session = Depends(get_db
 
 @router.post("/search")
 def search(body: SearchIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    quota.charge(db, user, "search")  # paid web search; 429 past the daily allowance (admin exempt)
     prof = ensure_profile(db, user)
     f = user_features(prof)
     if f:

@@ -207,6 +207,11 @@ def test_linkedin_link_flow(client, tmp_path, monkeypatch):
 
     monkeypatch.setattr(get_settings(), "inbox_dir", str(tmp_path))
     h, _ = signup(client, "li@example.com")
+    # importing by link reads the profile on the owner's LinkedIn sign-in: administrator only
+    assert client.post("/api/profile/linkedin", json={"url": "https://www.linkedin.com/in/some-one/"}, headers=h).status_code == 403
+    assert not (tmp_path / "profile_requests.json").exists() or json.loads((tmp_path / "profile_requests.json").read_text())["pending"] == []
+    login = client.post("/api/auth/login", json={"email": "admin@example.com", "password": "password123"}).json()
+    h = {"Authorization": f"Bearer {login['token']}"}
     assert client.post("/api/profile/linkedin", json={"url": "https://example.com/x"}, headers=h).status_code == 422
     r = client.post("/api/profile/linkedin", json={"url": "https://kr.linkedin.com/in/some-one?trk=x"}, headers=h).json()
     assert r["profile"]["linkedin_url"] == "https://www.linkedin.com/in/some-one/"

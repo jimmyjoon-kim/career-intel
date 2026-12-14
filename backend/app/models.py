@@ -66,6 +66,9 @@ class Profile(Base):
     exclude_country_scope: Mapped[bool] = mapped_column(Boolean, default=False)
     relocating: Mapped[bool] = mapped_column(Boolean, default=False)
     onboarded: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Consent to use this person's own profile as peer data in future. Nothing reads it yet: no code path uses a user's
+    # upload as peer data.
+    peer_use_consent: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
     user: Mapped[User] = relationship(back_populates="profile")
@@ -313,8 +316,12 @@ class PoolRequest(Base):
     family: Mapped[str] = mapped_column(String(120), unique=True)
     pattern: Mapped[str] = mapped_column(String(300), default="")  # title keywords (regex) for a custom family
     user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | ready
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | ready | awaiting_approval
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # A role typed by a non-admin waits for an administrator before holders are collected for it.
+    approved: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Other users who typed the same role (the creator is user_id); a custom role is visible to these and to admins only.
+    shared_with: Mapped[list] = mapped_column(JSON, default=list)
 
 
 class CompanyLevel(Base):
@@ -340,3 +347,14 @@ class CompanySector(Base):
     source: Mapped[str] = mapped_column(String(20), default="model")
     # Headcount band: tiny (<50), small (50-499), mid (500-4,999), large (5,000+), unknown. Classified once, reused.
     size: Mapped[str] = mapped_column(String(10), default="")
+
+
+class UserAction(Base):
+    """One row per paid action a user starts (ask, web search, location search, role added). Drives the daily quota."""
+
+    __tablename__ = "user_actions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    action: Mapped[str] = mapped_column(String(30), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
