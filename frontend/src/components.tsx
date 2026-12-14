@@ -148,3 +148,17 @@ export function OutcomeButtons({ postingId, fit }: { postingId: number; fit: num
     </div>
   );
 }
+
+/** A schedule fixed in Korea time (UTC+9), shown in the viewer's own time zone (the browser's setting).
+ *  weekday: 0 = Sunday … 6 = Saturday; omit for a daily time; hourly: only the minute past the hour is shown. */
+export function scheduleTime(hourKst: number, minute: number, opts: { weekday?: number; hourly?: boolean } = {}): string {
+  // 2026-01-04 is a Sunday; KST has no daylight saving time.
+  const d = new Date(Date.UTC(2026, 0, 4 + (opts.weekday ?? 0), hourKst - 9, minute));
+  try {
+    if (opts.hourly) return `:${String(d.getMinutes()).padStart(2, "0")} past each hour (your time)`;
+    const f = new Intl.DateTimeFormat(undefined, { ...(opts.weekday != null ? { weekday: "long" } : {}), hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+    return f.format(d);
+  } catch {
+    return opts.hourly ? `:${String(minute).padStart(2, "0")} past each hour (Korea time)` : `${String(hourKst).padStart(2, "0")}:${String(minute).padStart(2, "0")} Korea time`;
+  }
+}

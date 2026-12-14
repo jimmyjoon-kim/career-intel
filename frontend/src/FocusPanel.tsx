@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useFetch } from "./components";
 
 type Peer = { factor: string; label: string; you_pct: number; median_pct: number; weight: number; points: number; state: "lead" | "gap" | "level"; plain: string };
 type Action = { kind: string; title: string; why: string; where: string; effect: string; months: number | null; by_target: boolean | null };
 type Edge = { label: string; detail: string; postings: string[] };
-type Focus = {
+export type Focus = {
   ready: boolean; reason?: string;
   standing: { score: number; rank: number; of: number; median: number; top: number; lines: string[]; top_entry?: number | null; points_to_top?: number | null };
   versus_peers: Peer[]; actions: Action[]; edge: Edge[]; strong_matches_now: number; postings_considered: number; method: string[];
@@ -45,8 +44,9 @@ function PeerBars({ rows }: { rows: Peer[] }) {
   );
 }
 
-export default function FocusPanel({ family }: { family: string }) {
-  const { data } = useFetch<Focus>(`/api/scorecard/focus?family=${encodeURIComponent(family)}`);
+// Data comes from /api/scorecard/page (one evaluation per page load).
+export default function FocusPanel({ data, scoreLabel, basis }: { data: Focus | null | undefined; scoreLabel?: string;
+  basis?: { n: number; source: string; as_of: string; model_version: string } }) {
   const [showAll, setShowAll] = useState(false);
   if (!data?.ready) return null;
   const s = data.standing;
@@ -58,16 +58,18 @@ export default function FocusPanel({ family }: { family: string }) {
     <>
       <section className="sc-row2">
         <div className="tile">
-          <span className="kick acc">What your score means</span>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 12, margin: "6px 0 8px" }}>
-            <span style={{ fontSize: 40, fontWeight: 800 }}>{s.score}</span>
-            <span className="small">ranks <b>{s.rank} of {s.of}</b> · top-tier entry {s.top_entry ?? "—"}{s.points_to_top ? ` (${s.points_to_top} pts to go)` : ""} · top holder {s.top} · median {s.median}</span>
+          <span className="kick acc">Resemblance score</span>
+          <p className="small" style={{ margin: "4px 0", fontWeight: 600 }}>{scoreLabel ?? "Resemblance to people who hold this role. Not validated as a measure of competitiveness (99-hire check, Nov 2026)."}</p>
+          <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: 10, margin: "4px 0 6px" }}>
+            <span style={{ fontSize: 22, fontWeight: 700 }}>{s.score}</span>
+            <span className="small">ranks {s.rank} of {s.of} · top-tier median {s.top_entry ?? "not shown"} · median holder {s.median} · highest holder {s.top}</span>
           </div>
+          {basis && <p className="small muted" style={{ margin: "0 0 6px" }}>Basis: n = {basis.n} holders{basis.source ? ` · ${basis.source}` : ""}{basis.as_of ? ` · collected ${basis.as_of}` : ""} · model {basis.model_version}</p>}
           {s.lines.map((l, i) => <p key={i} className="small" style={{ margin: "4px 0" }}>{l}</p>)}
         </div>
         <div className="tile">
           <span className="kick acc">You vs role holders · {leads} ahead, {gaps} behind</span>
-          <p className="small muted" style={{ margin: "4px 0 6px" }}>Score points each factor adds or costs you against the top tier, the top quarter of holders (your percentile vs theirs, times the factor's weight).</p>
+          <p className="small muted" style={{ margin: "4px 0 6px" }}>Score points each factor adds or costs you against the top tier (holders hired into Tier 1 employers; Tier 1 or 2 if fewer than 5): your percentile vs theirs, times the factor's weight.</p>
           <PeerBars rows={data.versus_peers} />
         </div>
       </section>
@@ -90,7 +92,7 @@ export default function FocusPanel({ family }: { family: string }) {
                 </div>
                 <div style={{ textAlign: "right", minWidth: 120 }}>
                   <div className="good" style={{ fontWeight: 700 }}>{a.effect}</div>
-                  <div className="small muted">{a.months === 0 ? "now" : a.months ? `~${a.months} months` : ""}{a.by_target === false ? " · not before your move" : ""}</div>
+                  <div className="small muted">{a.months === 0 ? "now" : a.months ? `~${a.months} months` : ""}{a.by_target === false ? " · not by your target date" : ""}</div>
                 </div>
               </div>
             ))}

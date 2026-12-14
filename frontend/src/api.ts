@@ -153,3 +153,42 @@ export function upload<T>(path: string, file: File, params: Record<string, strin
 }
 
 export const pct = (x: number) => `${Math.round(x * 100)}`;
+
+// ---- Scorecard page (/api/scorecard/page): top tier first, gap ledger, progress ----
+export type DistRow = { label: string; count: number; share: number };
+export type TopTierProfile = {
+  n: number; of: number; basis: string | null; definition?: string | null; provisional: boolean; source: string; as_of: string;
+  consistent: boolean; empty_reason?: string;
+  employers?: number; hired_range?: [string, string] | null; hired_known?: number; collected?: [string, string] | null;
+  read_at_hire?: number; basis_note?: string;
+  before_hire?: { key: string; label: string; n: number; rows: DistRow[]; you: string | null }[];
+  numbers?: { key: string; label: string; n: number; median: number | null; p25?: number | null; p75?: number | null; share_any?: number | null; you: number | null }[];
+  path?: { n: number; sequences: { steps: string[]; count: number }[];
+    years_at_band: { band: string; held_by: number; share: number; median_years: number | null }[];
+    years_at_major: { median: number | null; share_any: number } | null;
+    last_role_function: { tag: string; label: string; count: number; share: number }[];
+    you: { steps: string[]; years_at_major: number | null }; note: string | null };
+  signals?: { tag: string; label: string; top_share: number; rest_share: number; you: number }[];
+};
+export type LedgerItem = {
+  kind: "factor" | "signal" | "flag"; factor: string | null; tag?: string; label: string; class: string; points: number | null;
+  evidence: { reference: string; n: number | null; value: number | null; share_at_or_above_you: number | null; text: string };
+  you: { value: number | null; evidence: string };
+  months: number | null; months_basis: "definition" | "judgment"; months_rule: string;
+  route: "hire" | "promotion" | "time" | "effort"; route_text: string;
+  by_target: boolean | null; by_target_note: string | null; score_effect: number | null;
+};
+export type Ledger = { reference: string; n: number | null; target_date: string | null; months_left: number | null; items: LedgerItem[]; method: string[] };
+export type ProgressFamily = {
+  family: string; model_version: string;
+  points: { at: string | null; score: number; position: number; model_version: string }[];
+  latest: { at: string | null; score: number }; previous: { at: string | null; score: number } | null; change: number | null;
+  factors: { factor: string; label: string | null; before: number | null; after: number | null; change: number | null }[];
+  note: string | null;
+};
+export type Progress = { families: ProgressFamily[]; method: string };
+export type Page = Scorecard & {
+  family: string; relocating: boolean; target_date: string | null; progress: Progress; no_peers?: boolean;
+  top_tier?: TopTierProfile | null; ledger?: Ledger; focus?: unknown; score_label?: string;
+  score_basis?: { n: number; source: string; as_of: string; model_version: string };
+};
