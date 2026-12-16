@@ -38,15 +38,15 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 2,
-   "value": "done 184h ago"
+   "value": "done 208h ago"
   },
   {
    "check": "dispatcher_heartbeat",
    "expected": "<= 30 min while jobs are pending",
-   "failed_runs": 7,
+   "failed_runs": 6,
    "ok": true,
    "severity": 2,
-   "value": "47245 min ago, 0 jobs pending"
+   "value": "48685 min ago, 0 jobs pending"
   },
   {
    "check": "holders_at_hire",
@@ -70,7 +70,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 1,
-   "value": "$3.07 of $10.00"
+   "value": "$3.81 of $10.00"
   },
   {
    "check": "model_matches_registry",
@@ -99,10 +99,10 @@
   {
    "check": "posting_concentration",
    "expected": "largest company <= 15% of open postings",
-   "failed_runs": 7,
+   "failed_runs": 6,
    "ok": true,
    "severity": 2,
-   "value": "Braze 30/416"
+   "value": "Braze 30/420"
   },
   {
    "check": "postings_fresh_2d",
@@ -110,7 +110,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 2,
-   "value": "378/378"
+   "value": "382/382"
   },
   {
    "check": "privacy_no_personal_fields",
@@ -134,7 +134,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 1,
-   "value": "211h ago"
+   "value": "235h ago"
   },
   {
    "check": "run_weekly",
@@ -142,12 +142,12 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 1,
-   "value": "44h ago"
+   "value": "68h ago"
   },
   {
    "check": "score_drift_same_model",
    "expected": "<= 3 points between snapshots on one model version",
-   "failed_runs": 1,
+   "failed_runs": 0,
    "ok": true,
    "severity": 1,
    "value": "0"
@@ -174,7 +174,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 2,
-   "value": "2 days ago"
+   "value": "3 days ago"
   }
  ],
  "counts": {
@@ -191,7 +191,7 @@
    "total": 212
   }
  },
- "generated_at": "2026-12-15T20:30:11+00:00",
- "live_commit": "b69d725b433d",
+ "generated_at": "2026-12-16T20:30:11+00:00",
+ "live_commit": "67b04b37164f",
  "overall": "green"
 }
