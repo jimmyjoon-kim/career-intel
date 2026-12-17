@@ -38,15 +38,15 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 2,
-   "value": "done 208h ago"
+   "value": "done 232h ago"
   },
   {
    "check": "dispatcher_heartbeat",
    "expected": "<= 30 min while jobs are pending",
-   "failed_runs": 6,
+   "failed_runs": 5,
    "ok": true,
    "severity": 2,
-   "value": "48685 min ago, 0 jobs pending"
+   "value": "50125 min ago, 0 jobs pending"
   },
   {
    "check": "holders_at_hire",
@@ -70,7 +70,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 1,
-   "value": "$3.81 of $10.00"
+   "value": "$4.57 of $10.00"
   },
   {
    "check": "model_matches_registry",
@@ -99,10 +99,10 @@
   {
    "check": "posting_concentration",
    "expected": "largest company <= 15% of open postings",
-   "failed_runs": 6,
+   "failed_runs": 5,
    "ok": true,
    "severity": 2,
-   "value": "Braze 30/420"
+   "value": "Braze 30/419"
   },
   {
    "check": "postings_fresh_2d",
@@ -110,7 +110,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 2,
-   "value": "382/382"
+   "value": "381/381"
   },
   {
    "check": "privacy_no_personal_fields",
@@ -134,7 +134,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 1,
-   "value": "235h ago"
+   "value": "259h ago"
   },
   {
    "check": "run_weekly",
@@ -142,7 +142,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 1,
-   "value": "68h ago"
+   "value": "92h ago"
   },
   {
    "check": "score_drift_same_model",
@@ -163,10 +163,10 @@
   {
    "check": "unverified_over_30d",
    "expected": "0",
-   "failed_runs": 0,
-   "ok": true,
+   "failed_runs": 1,
+   "ok": false,
    "severity": 2,
-   "value": "0"
+   "value": "16"
   },
   {
    "check": "weekly_audit_heartbeat",
@@ -174,7 +174,7 @@
    "failed_runs": 0,
    "ok": true,
    "severity": 2,
-   "value": "3 days ago"
+   "value": "4 days ago"
   }
  ],
  "counts": {
@@ -191,7 +191,7 @@
    "total": 212
   }
  },
- "generated_at": "2026-12-16T20:30:11+00:00",
- "live_commit": "67b04b37164f",
- "overall": "green"
+ "generated_at": "2026-12-17T20:30:11+00:00",
+ "live_commit": "37a151c75adb",
+ "overall": "amber"
 }
